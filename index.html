@@ -149,6 +149,11 @@ aside#panel{position:sticky;top:76px;align-self:start;border:1px solid var(--lin
 .note{font-size:15px;color:var(--mute);margin:.5em 0 0}
 .hw{unicode-bidi:isolate;direction:rtl;font-family:"Noto Serif Hebrew","SBL Hebrew","Times New Roman",serif;font-size:1.08em}
 .he .hw{font-size:1em}
+.code{display:inline-block;font:700 13px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.02em;color:var(--acc);border:1.5px solid currentColor;border-radius:6px;padding:1px 6px;background:none;vertical-align:1px;min-height:0}
+button.code{cursor:help}
+.codeline{margin:4px 0 10px;font-size:15px;color:var(--mute);max-width:80ch}
+.codeline .code{margin:0 2px}
+.ctab{margin:10px 0;font-size:14px}.ctab th{background:var(--soft);font-weight:600}.ctab td,.ctab th{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
 .howto{background:var(--soft);border-radius:10px;padding:10px 14px;margin:6px 0 14px;font-size:15px;color:var(--ink);max-width:none}
 .kp{color:var(--pre);font-weight:700}.ks{color:var(--suf);font-weight:700}
 .kicker{margin:6px 0 0;color:var(--mute);font-size:16px}
@@ -493,56 +498,75 @@ pausal:{t:'Pausal form',h:'צוּרַת הֶפְסֵק',b:'A changed form at a m
 /* Additional dictionary entries: verb patterns, root classes and basics */
 window.GCATS={basics:'Building blocks',binyanim:'Verb patterns (בִּנְיָנִים)',classes:'Root classes (גְּזָרוֹת)',verbs:'Verb forms & tenses',voice:'Voice & meaning',nouns:'Nouns & determiners',particles:'Pronouns & small words',sounds:'Sounds & spelling'};
 const ALL=['bh','ba','mh','mod'];
+window.STEMCODES={
+ G:['German Grundstamm, “basic stem”','The plain pattern, with nothing added to the root.'],
+ N:['the letter n','Named for the נ placed before the root (נִכְתַּב).'],
+ D:['German Doppelungsstamm, “doubling stem”','Named for the doubled middle root letter (סִפֵּר).'],
+ Dp:['D + p for “passive”','The doubling stem with passive vowels (סֻפַּר).'],
+ HtD:['H + t + D','The prefix הִתְ־ — an h and a t — added to the doubling stem (הִתְהַלֵּךְ).'],
+ NtD:['N + t + D','The prefix נִתְ־ — an n and a t — added to the doubling stem (נִתְקַבֵּל).'],
+ H:['the letter h','Named for the ה placed before the root in the causative (הִשְׁלִיךְ). Comparative grammars call the same stem C, for “causative”, or Š, after the older š- prefix that became ה in Hebrew.'],
+ Hp:['H + p for “passive”','The causative stem with passive vowels (הָשְׁלַךְ).'],
+ tG:['t + G','The t-prefix אִיתְ־ on the basic stem (אִיתְכְּתִיב). Some books write Gt.'],
+ tD:['t + D','The t-prefix אִיתְ־ on the doubling stem (אִיתְקַבַּל). Some books write Dt.'],
+ C:['C for “causative”','Used for Aramaic because its causative prefix is א (אַשְׁלֵים) rather than ה — older Aramaic had ה (הַפְעֵל). Hebrew grammars call the same stem H.'],
+ tC:['t + C','The t-prefix on the causative stem (אִיתַּשְׁלַם). Some books write Ct.']};
 Object.assign(window.GLOSS,{
+stemcodes:{t:'Scholarly stem codes',h:'סִמּוּנֵי הַגְּזָעִים',b:'The letter codes G, N, D, H, t, p and C used in scholarly grammars, and where they come from.',c:'binyanim',L:['bh','ba','mh','mod'],
+ d:'Scholars label verb patterns with short letter codes so that the same pattern can be compared across Hebrew, Aramaic, Akkadian and Arabic, whatever each language calls it. The system grew out of the grammar of Akkadian (the language of ancient Babylon and Assyria), much of which was first described by German scholars — which is why the two most important letters are German. Capital letters name the stem; a small t marks the reflexive/passive t-prefix; a small p marks a passive made only by changing vowels.',
+ en:['G: German <b>Grund</b> (“ground, basis”, like English <b>ground</b>) + <b>Stamm</b> (“stem”, like a tree <b>stem</b>).','D: German <b>Doppelung</b> (“doubling”, related to English <b>double</b>) + <b>Stamm</b>.','Like naming car models by what is under the bonnet rather than by brand.'],
+ tbl:[['G','German Grundstamm, “basic stem”','the plain pattern','קַל · פְּעַל'],['N','the prefix n','simple passive','נִפְעַל'],['D','German Doppelungsstamm, “doubling stem”','doubled middle letter','פִּעֵל · פַּעֵיל'],['H','the prefix h','causative','הִפְעִיל'],['C','“causative” (prefix varies)','causative','אַפְעֵיל'],['Š','the prefix š (Akkadian)','old causative','שַׁפְעֵל'],['t','the t-prefix (הִתְ־, אִיתְ־)','reflexive / passive','הִתְפַּעֵל = HtD · אִיתְפְּעֵיל = tG'],['p','passive by vowel change','passive','פֻּעַל = Dp · הָפְעַל = Hp']],
+ x:{bh:[['קַל = G','basic stem'],['פִּעֵל = D','doubling stem'],['הִתְפַּעֵל = HtD','h + t + doubling']],ba:[['פְּעַל = G','basic stem'],['אִיתְפְּעֵיל = tG','t + basic'],['אַפְעֵיל = C','causative']],mh:[['נִתְפַּעֵל = NtD','n + t + doubling']],mod:[['הִפְעִיל = H','causative with h'],['הֻפְעַל = Hp','its passive']]},
+ n:'Arabic grammars number the same patterns with Roman numerals instead (I = basic, II = doubled, IV = causative, VII = n-passive), and older Western books spelled the Hebrew names in English letters.'},
 /* ---------- verb patterns ---------- */
-qal:{t:'Simple pattern',h:'קַל · פָּעַל',b:'The basic pattern: the plain meaning of the root.',c:'binyanim',L:['bh','mh','mod'],
+qal:{t:'Simple pattern',code:'G',h:'קַל · פָּעַל',b:'The basic pattern: the plain meaning of the root.',c:'binyanim',L:['bh','mh','mod'],
  d:'The simplest pattern and the one most verbs use. It gives a root its plain meaning — write, keep, sit. Its name קַל means “light”, because it adds no letters and no doubling. Modern Hebrew grammars call it פָּעַל, after the model verb. Some verbs in this pattern describe states rather than actions.',
  en:['Plain verbs with nothing added: <b>write, eat, sit, go</b>.','Compare: <b>write</b> (simple) · <b>be written</b> (passive) · <b>dictate</b> = cause to write (causative).'],
  x:{bh:[['כָּתַב','he wrote'],['יִשְׁמֹר','he will keep']],mh:[['כָּתַב','he wrote'],['כּוֹתֵב','writes']],mod:[['כָּתַבְתִּי','I wrote'],['לִכְתֹּב','to write']]}},
-nifal:{t:'Simple passive pattern',h:'נִפְעַל',b:'Mostly the passive of the simple pattern.',c:'binyanim',L:['bh','mh','mod'],
+nifal:{t:'Simple passive pattern',code:'N',h:'נִפְעַל',b:'Mostly the passive of the simple pattern.',c:'binyanim',L:['bh','mh','mod'],
  d:'Marked by נ before the root (נִכְתַּב). In the future the נ is swallowed and the first root letter is doubled instead (יִכָּתֵב). Usually it is the passive of קַל (“was written”), but it can also be reflexive (“guarded himself”), reciprocal (“fought each other”) or simply a verb with no object (“entered”).',
  en:['Passive: <b>The letter was written.</b>','No object: <b>He entered.</b>','Each other: <b>They fought.</b>'],
  x:{bh:[['נִכְתַּב','was written'],['נִלְחַם','fought']],mh:[['נִשְׂרַף','was burned'],['נֶאֱסַר','was forbidden']],mod:[['נִכְנַס','entered'],['נִפְגַּשׁ','met']]}},
-piel:{t:'Doubled active pattern',h:'פִּעֵל',b:'An active pattern with a doubled middle letter.',c:'binyanim',L:['bh','mh','mod'],
+piel:{t:'Doubled active pattern',code:'D',h:'פִּעֵל',b:'An active pattern with a doubled middle letter.',c:'binyanim',L:['bh','mh','mod'],
  d:'Marked by a doubling dot in the middle root letter and, in the participle, by מְ. It turns descriptions into “make …” verbs (גָּדוֹל “big” → גִּדֵּל “raised”), turns nouns into verbs (דָּבָר “word” → דִּבֵּר “spoke”), and marks repeated or forceful action. In Modern Hebrew it is the main pattern for new verbs.',
  en:['Make into: <b>widen, whiten, clean</b>.','From a noun: <b>to text, to email</b>.','Forceful: <b>break → smash</b>.'],
  x:{bh:[['סִפֵּר','recounted'],['שִׁבֵּר','smashed']],mh:[['קִבֵּל','received'],['קִיֵּם','fulfilled']],mod:[['דִּבֵּר','spoke'],['טִלְפֵּן','phoned']]}},
-pual:{t:'Doubled passive pattern',h:'פֻּעַל',b:'The passive of פִּעֵל.',c:'binyanim',L:['bh','mh','mod'],
+pual:{t:'Doubled passive pattern',code:'Dp',h:'פֻּעַל',b:'The passive of פִּעֵל.',c:'binyanim',L:['bh','mh','mod'],
  d:'The same doubled middle letter as פִּעֵל, but with קֻבּוּץ under the first letter: סֻפַּר “was told”. It has no command form. Its participle (מְ…ֻ…ָ) often works as an adjective.',
  en:['<b>The story was told.</b>','As an adjective: <b>organised, complicated, interested</b>.'],
  x:{bh:[['סֻפַּר','was told'],['מְבֹרָךְ','blessed']],mh:[['מְקֻבָּל','received, accepted'],['מְקֻדֶּשֶׁת','betrothed']],mod:[['מְסֻדָּר','tidy'],['מְעֻנְיָן','interested']]}},
-hitpael:{t:'Reflexive pattern',h:'הִתְפַּעֵל',b:'Doing it to oneself or to each other.',c:'binyanim',L:['bh','mh','mod'],
+hitpael:{t:'Reflexive pattern',code:'HtD',h:'הִתְפַּעֵל',b:'Doing it to oneself or to each other.',c:'binyanim',L:['bh','mh','mod'],
  d:'Marked by הִתְ (יִתְ, מִתְ) before the root and a doubled middle letter. It is reflexive (“dressed oneself”), reciprocal (“corresponded”), repeated (“walked about”), or describes becoming something (“grew up”). Before ס שׂ שׁ צ ז the ת swaps places with the first root letter.',
  en:['<b>She got dressed</b> (dressed herself).','<b>They wrote to each other.</b>','<b>He walked back and forth.</b>'],
  x:{bh:[['הִתְהַלֵּךְ','walked about'],['הִתְקַדֵּשׁ','sanctified himself']],mh:[['הִתְפַּלֵּל','prayed']],mod:[['הִתְלַבֵּשׁ','got dressed'],['הִסְתַּדֵּר','managed']]}},
-nitpael:{t:'Mishnaic reflexive pattern',h:'נִתְפַּעֵל',b:'The Mishnaic reflexive/passive: נ added to הִתְפַּעֵל.',c:'binyanim',L:['mh','mod'],
+nitpael:{t:'Mishnaic reflexive pattern',code:'NtD',h:'נִתְפַּעֵל',b:'The Mishnaic reflexive/passive: נ added to הִתְפַּעֵל.',c:'binyanim',L:['mh','mod'],
  d:'A pattern created in Mishnaic Hebrew by putting the נ of נִפְעַל onto הִתְפַּעֵל. It is used in the past (נִתְקַבֵּל “was accepted”); the future, participle and infinitive keep the הִתְפַּעֵל shapes. Modern Hebrew keeps it only in formal or fixed phrases.',
  en:['<b>It was accepted.</b> <b>It became different.</b>'],
  x:{mh:[['נִתְקַבֵּל','was accepted'],['נִשְׁתַּנָּה','became different']],mod:[['נִתְקַבֵּל','was received (formal)']]}},
-hifil:{t:'Causative pattern',h:'הִפְעִיל',b:'The causative: making someone do something.',c:'binyanim',L:['bh','mh','mod'],
+hifil:{t:'Causative pattern',code:'H',h:'הִפְעִיל',b:'The causative: making someone do something.',c:'binyanim',L:['bh','mh','mod'],
  d:'Marked by ה before the root in the past (הִשְׁלִיךְ), a י before the last letter, and מַ / יַ in the participle and future. Its core meaning is “cause to …”, but many common verbs simply live in this pattern (“began”, “invited”).',
  en:['<b>He sat the child down</b> = caused the child to sit.','<b>She reminded me</b> = caused me to remember.'],
  x:{bh:[['הִמְלִיךְ','made (someone) king'],['הִשְׁלִיךְ','threw']],mh:[['הִכְנִיס','brought in']],mod:[['הִלְבִּישׁ','dressed (someone)'],['הִתְחִיל','began']]}},
-hofal:{t:'Causative passive pattern',h:'הָפְעַל · הֻפְעַל',b:'The passive of the causative.',c:'binyanim',L:['bh','mh','mod'],
+hofal:{t:'Causative passive pattern',code:'Hp',h:'הָפְעַל · הֻפְעַל',b:'The passive of the causative.',c:'binyanim',L:['bh','mh','mod'],
  d:'The passive of הִפְעִיל: “was made to …”, “was …-ed”. The first vowel is a short o (קָמָץ קָטָן, in Biblical Hebrew) or a u (קֻבּוּץ, in Mishnaic and Modern Hebrew) — hence the two names. It has no command form.',
  en:['<b>He was thrown.</b> <b>She was invited.</b> <b>It is permitted.</b>'],
  x:{bh:[['הָשְׁלַךְ','was thrown'],['הֻגַּד','was told']],mh:[['הֻכְנַס','was brought in'],['מֻתָּר','permitted']],mod:[['הֻזְמַן','was invited'],['מֻמְלָץ','recommended']]}},
-peal:{t:'Aramaic simple pattern',h:'פְּעַל',b:'The Aramaic simple pattern (like קַל).',c:'binyanim',L:['ba'],
+peal:{t:'Aramaic simple pattern',code:'G',h:'פְּעַל',b:'The Aramaic simple pattern (like קַל).',c:'binyanim',L:['ba'],
  d:'The basic Aramaic pattern, matching Hebrew קַל. Past כְּתַב, present כָּתֵיב, future נִיכְתּוֹב, infinitive לְמִיכְתַּב.',
  en:['Plain verbs: <b>say, see, go out, come</b>.'],x:{ba:[['אֲמַר','he said'],['חֲזָא','he saw'],['נְפַק','he went out']]}},
-itpeel:{t:'Aramaic simple passive',h:'אִיתְפְּעֵיל',b:'The passive of פְּעַל.',c:'binyanim',L:['ba'],
+itpeel:{t:'Aramaic simple passive',code:'tG',h:'אִיתְפְּעֵיל',b:'The passive of פְּעַל.',c:'binyanim',L:['ba'],
  d:'אִיתְ before the plain root: the passive (or reflexive) of פְּעַל, the Aramaic counterpart of נִפְעַל. The ת often merges with the first root letter and leaves a doubling dot: אִיתְּמַר “it was said”.',
  en:['<b>It was said.</b> <b>It was asked.</b>'],x:{ba:[['אִיתְּמַר','it was stated'],['אִיבַּעְיָא לְהוּ','it was asked of them']]}},
-pael:{t:'Aramaic doubled active',h:'פַּעֵיל',b:'The Aramaic doubled active pattern (like פִּעֵל).',c:'binyanim',L:['ba'],
+pael:{t:'Aramaic doubled active',code:'D',h:'פַּעֵיל',b:'The Aramaic doubled active pattern (like פִּעֵל).',c:'binyanim',L:['ba'],
  d:'The Aramaic counterpart of פִּעֵל: a doubled middle letter, פַּתָּח under the first letter, and מְ in the present. Many of the Gemara’s technical verbs use it.',
  en:['<b>He received.</b> <b>He answered</b> (a difficulty).'],x:{ba:[['קַבֵּיל','received'],['שַׁנֵּי','answered a difficulty'],['מְסַיַּיע','supports']]}},
-itpaal:{t:'Aramaic doubled passive',h:'אִיתְפַּעַל',b:'The passive or reflexive of פַּעֵיל.',c:'binyanim',L:['ba'],
+itpaal:{t:'Aramaic doubled passive',code:'tD',h:'אִיתְפַּעַל',b:'The passive or reflexive of פַּעֵיל.',c:'binyanim',L:['ba'],
  d:'אִיתְ plus a doubled middle letter: the passive or reflexive of פַּעֵיל, matching Hebrew הִתְפַּעֵל.',
  en:['<b>It was accepted.</b> <b>It was changed.</b>'],x:{ba:[['אִיתְקַבַּל','was accepted'],['אִישְׁתַּנִּי','was changed']]}},
-afel:{t:'Aramaic causative',h:'אַפְעֵיל',b:'The Aramaic causative (like הִפְעִיל).',c:'binyanim',L:['ba'],
+afel:{t:'Aramaic causative',code:'C',h:'אַפְעֵיל',b:'The Aramaic causative (like הִפְעִיל).',c:'binyanim',L:['ba'],
  d:'אַ before the root in the past, מַ in the present, and an infinitive ending in ־וֹיֵי. Many words of Talmudic reasoning use it: to exclude, to include, to explain a source as referring to a case.',
  en:['<b>He took out</b> = caused to go out.','<b>To teach us</b> = to cause us to hear.'],x:{ba:[['אַפֵּיק','took out'],['לְאַפּוֹקֵי','to exclude'],['לְאַשְׁמוֹעִינַן','to teach us']]}},
-ittafal:{t:'Aramaic causative passive',h:'אִיתַּפְעַל',b:'The passive of אַפְעֵיל.',c:'binyanim',L:['ba'],
+ittafal:{t:'Aramaic causative passive',code:'tC',h:'אִיתַּפְעַל',b:'The passive of אַפְעֵיל.',c:'binyanim',L:['ba'],
  d:'The passive of אַפְעֵיל, with a doubled ת: אִיתַּשְׁלַם “was completed”. Less common than the other patterns.',
  en:['<b>It was completed.</b> <b>It was added.</b>'],x:{ba:[['אִיתַּשְׁלַם','was completed'],['אִיתּוֹסַף','was added']]}},
 rarestems:{t:'Rare verb patterns',h:'בִּנְיָנִים נְדִירִים',b:'Less common patterns found mainly in older texts.',c:'binyanim',L:['bh','ba','mh'],
@@ -661,7 +685,7 @@ pron:{'3ms':'הוּא','3fs':'הִיא','2ms':'אַתָּה','2fs':'אַתְּ',
 tenses:[{k:'perf',use:'Completed actions — usually past (“he wrote”) — and states (“I know”). The ending tells you who.',n:'Perfect',sub:'קָטַל',kind:'past',term:'perfect'},{k:'impf',use:'Future, repeated or possible actions (“he will / would / may write”). The prefix tells you who.',n:'Imperfect',sub:'יִקְטֹל',kind:'fut',term:'imperfect'},{k:'wayy',use:'The ordinary past tense of Biblical stories: “and he wrote…”. You need it to read any narrative.',n:'Narrative past',sub:'וַיִּקְטֹל',kind:'wayy',term:'wayyiqtol'},{k:'imv',use:'Direct commands to “you”. Never used with “not” — for “don’t” the Bible uses אַל + imperfect.',n:'Imperative',sub:'command',kind:'imv',term:'imperative'},{k:'inf',use:'The first form goes after prepositions (לִכְתֹּב “to write”); the second adds emphasis (כָּתוֹב תִּכְתֹּב “you shall surely write”).',n:'Infinitive',sub:'construct · absolute',kind:'inf',term:'infinitive'},{k:'ptc',use:'Someone doing the action (“writing”, “a writer”); also an ongoing present.',n:'Participle',sub:'active',kind:'ptc',term:'participle'},{k:'ptp',use:'Something the action was done to (“written”). Only the simple pattern has this separate form.',n:'Passive participle',sub:'קַל only',kind:'ptp',term:'participle'}],
 presets:['כתב','שׁמר','פקד','לבשׁ','זכר'],
 binyanim:[
-{name:'Simple',heb:'קַל',gt:'qal',spot:'No prefix in the perfect, with קָמָץ then פַּתָּח (כָּתַב); the imperfect has יִ and חוֹלָם (יִכְתֹּב).',stem:'simple active',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing',n:'written'},
+{name:'Simple',heb:'קַל',code:'G',gt:'qal',spot:'No prefix in the perfect, with קָמָץ then פַּתָּח (כָּתַב); the imperfect has יִ and חוֹלָם (יִכְתֹּב).',stem:'simple active',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing',n:'written'},
 meaning:'“Light/simple” — the basic meaning of the root: <i>write, keep, remember</i>. Most verbs in the Bible occur in קַל. Some קַל verbs are <b>stative</b> (describing a state: כָּבֵד “be heavy”, קָטֹן “be small”) with an צֵירֵי (◌ֵ) or חוֹלָם (◌ֹ) vowel instead of פַּתָּח (◌ַ).',
 t:{perf:'1~ָ2ַ3 1~ָ2ְ3|ָה 1~ָ2ַ3ְ|תָּ 1~ָ2ַ3ְ|תְּ 1~ָ2ַ3ְ|תִּי 1~ָ2ְ3|וּ 1~ְ2ַ3ְ|תֶּם 1~ְ2ַ3ְ|תֶּן 1~ָ2ַ3ְ|נוּ',
 impf:'יִ+1ְ2~ֹ3 תִּ+1ְ2~ֹ3 תִּ+1ְ2~ֹ3 תִּ+1ְ2~ְ3|ִי אֶ+1ְ2~ֹ3 יִ+1ְ2~ְ3|וּ תִּ+1ְ2~ֹ3ְ|נָה תִּ+1ְ2~ְ3|וּ תִּ+1ְ2~ֹ3ְ|נָה נִ+1ְ2~ֹ3',
@@ -669,41 +693,41 @@ wayy:'וַיִּ+1ְ2~ֹ3 וַתִּ+1ְ2~ֹ3 וַתִּ+1ְ2~ֹ3 וַתִּ+1ְ
 imv:'1~ְ2ֹ3 1~ִ2ְ3|ִי 1~ִ2ְ3|וּ 1~ְ2ֹ3ְ|נָה',inf:'1~ְ2ֹ3 1~ָ2וֹ3',
 ptc:'1~ֹ2ֵ3 1~ֹ2ֶ3ֶ|ת 1~ֹ2ְ3|ִים 1~ֹ2ְ3|וֹת',ptp:'1~ָ2וּ3 1~ְ2וּ3|ָה 1~ְ2וּ3|ִים 1~ְ2וּ3|וֹת'},
 notes:'<p><b>Jussive & cohortative:</b> in the strong קַל the jussive looks like the imperfect (יִכְתֹּב “let him write”); the cohortative adds ־ָה: אֶכְתְּבָה “let me write”, נִכְתְּבָה “let us write”. A lengthened imperative also exists: כָּתְבָה “write!”.</p><p><b>Stative verbs</b> take פַּתָּח (◌ַ) in the imperfect: כָּבֵד → יִכְבַּד; גָּדַל → יִגְדַּל.</p><p><b>קַל סָבִיל</b> (an old, rare בִּנְיָן): forms like לֻקַּח “he was taken”, יֻתַּן “it will be given” — they look like פֻּעַל/הָפְעַל.</p>'},
-{name:'Simple passive',heb:'נִפְעַל',gt:'nifal',spot:'נִ before the root in the perfect and participle (נִכְתַּב); in the imperfect the נ vanishes into a doubled first letter (יִכָּתֵב).',stem:'simple passive / reflexive',termKey:'passive',short:'passive or reflexive of קַל',root:'כתב',gl:{v:'be written',p:'{was} written',i:'being written',n:'written'},
+{name:'Simple passive',heb:'נִפְעַל',code:'N',gt:'nifal',spot:'נִ before the root in the perfect and participle (נִכְתַּב); in the imperfect the נ vanishes into a doubled first letter (יִכָּתֵב).',stem:'simple passive / reflexive',termKey:'passive',short:'passive or reflexive of קַל',root:'כתב',gl:{v:'be written',p:'{was} written',i:'being written',n:'written'},
 meaning:'Marked by a <b>נ</b> prefix in the perfect and participle, which assimilates (doubling the first root letter) in the imperfect. Usually the <b>passive</b> of קַל (נִכְתַּב “it was written”), sometimes <b>reflexive</b> (נִשְׁמַר “he guarded himself”) or <b>reciprocal</b> (נִלְחַם “fight one another”).',
 t:{perf:'נִ+1ְ2~ַ3 נִ+1ְ2~ְ3|ָה נִ+1ְ2~ַ3ְ|תָּ נִ+1ְ2~ַ3ְ|תְּ נִ+1ְ2~ַ3ְ|תִּי נִ+1ְ2~ְ3|וּ נִ+1ְ2~ַ3ְ|תֶּם נִ+1ְ2~ַ3ְ|תֶּן נִ+1ְ2~ַ3ְ|נוּ',
 impf:'יִ+1ָּ2ֵ3 תִּ+1ָּ2ֵ3 תִּ+1ָּ2ֵ3 תִּ+1ָּ2ְ3|ִי אֶ+1ָּ2ֵ3 יִ+1ָּ2ְ3|וּ תִּ+1ָּ2ַ3ְ|נָה תִּ+1ָּ2ְ3|וּ תִּ+1ָּ2ַ3ְ|נָה נִ+1ָּ2ֵ3',
 imv:'הִ+1ָּ2ֵ3 הִ+1ָּ2ְ3|ִי הִ+1ָּ2ְ3|וּ הִ+1ָּ2ַ3ְ|נָה',inf:'הִ+1ָּ2ֵ3 נִ+1ְ2~ֹ3',
 ptc:'נִ+1ְ2~ָ3 נִ+1ְ2~ֶ3ֶ|ת נִ+1ְ2~ָ3|ִים נִ+1ְ2~ָ3|וֹת'},
 notes:'<p><b>Why the דָּגֵשׁ?</b> The imperfect was originally *יִנְכָּתֵב; the נ assimilated into the next letter, leaving a doubling dot: יִכָּתֵב.</p><p><b>Consecutive ו:</b> וַיִּכָּתֵב. The infinitive absolute also appears as הִכָּתֹב.</p><p>The נִפְעַל participle often means “-able / to be …ed”: נוֹרָא “to be feared, awesome”, נֶחְמָד “desirable”.</p>'},
-{name:'Doubled active',heb:'פִּעֵל',gt:'piel',spot:'A doubling dot in the middle letter, with חִירִיק under the first in the perfect (סִפֵּר) and מְ in the participle (מְסַפֵּר).',stem:'doubled, active',termKey:'intensive',short:'intensive / factitive / denominative',root:'ספר',gl:{v:'recount',p:'recounted',i:'recounting',n:'recounted'},
+{name:'Doubled active',heb:'פִּעֵל',code:'D',gt:'piel',spot:'A doubling dot in the middle letter, with חִירִיק under the first in the perfect (סִפֵּר) and מְ in the participle (מְסַפֵּר).',stem:'doubled, active',termKey:'intensive',short:'intensive / factitive / denominative',root:'ספר',gl:{v:'recount',p:'recounted',i:'recounting',n:'recounted'},
 meaning:'Marked by <b>doubling the middle root letter</b> (דָּגֵשׁ חָזָק). It makes a <b>factitive</b> verb from a state (גָּדַל “be great” → גִּדֵּל “make great, raise”), a <b>denominative</b> verb from a noun (דָּבָר “word” → דִּבֵּר “speak”), or a repeated/intensive action (שָׁבַר “break” → שִׁבֵּר “smash”).',
 t:{perf:'1~ִ2ֵּ3 1~ִ2ְּ3|ָה 1~ִ2ַּ3ְ|תָּ 1~ִ2ַּ3ְ|תְּ 1~ִ2ַּ3ְ|תִּי 1~ִ2ְּ3|וּ 1~ִ2ַּ3ְ|תֶּם 1~ִ2ַּ3ְ|תֶּן 1~ִ2ַּ3ְ|נוּ',
 impf:'יְ+1ַ2ֵּ3 תְּ+1ַ2ֵּ3 תְּ+1ַ2ֵּ3 תְּ+1ַ2ְּ3|ִי אֲ+1ַ2ֵּ3 יְ+1ַ2ְּ3|וּ תְּ+1ַ2ֵּ3ְ|נָה תְּ+1ַ2ְּ3|וּ תְּ+1ַ2ֵּ3ְ|נָה נְ+1ַ2ֵּ3',
 imv:'1~ַ2ֵּ3 1~ַ2ְּ3|ִי 1~ַ2ְּ3|וּ 1~ַ2ֵּ3ְ|נָה',inf:'1~ַ2ֵּ3 1~ַ2ֹּ3',
 ptc:'מְ+1ַ2ֵּ3 מְ+1ַ2ֶּ3ֶ|ת מְ+1ַ2ְּ3|ִים מְ+1ַ2ְּ3|וֹת'},
 notes:'<p><b>Consecutive ו:</b> וַיְסַפֵּר (the י loses its doubling because it has שְׁוָא).</p><p>When the middle letter is a guttural or ר it cannot be doubled, so the vowel before it lengthens: בֵּרַךְ “he blessed”, not *בִּרֵּךְ. See “Weak roots in every בִּנְיָן”.</p>'},
-{name:'Doubled passive',heb:'פֻּעַל',gt:'pual',spot:'A doubled middle letter with קֻבּוּץ under the first letter (סֻפַּר).',stem:'doubled, passive',termKey:'passive',short:'passive of פִּעֵל',root:'ספר',gl:{v:'be told',p:'{was} told',i:'being told',n:'told'},
+{name:'Doubled passive',heb:'פֻּעַל',code:'Dp',gt:'pual',spot:'A doubled middle letter with קֻבּוּץ under the first letter (סֻפַּר).',stem:'doubled, passive',termKey:'passive',short:'passive of פִּעֵל',root:'ספר',gl:{v:'be told',p:'{was} told',i:'being told',n:'told'},
 meaning:'The <b>passive</b> of פִּעֵל: the middle letter is still doubled, but the vowels are קֻבּוּץ then פַּתָּח (◌ֻ…◌ַ). סִפֵּר “he told” → סֻפַּר “it was told”. פֻּעַל has no imperative (you cannot command someone to “be told”).',
 t:{perf:'1~ֻ2ַּ3 1~ֻ2ְּ3|ָה 1~ֻ2ַּ3ְ|תָּ 1~ֻ2ַּ3ְ|תְּ 1~ֻ2ַּ3ְ|תִּי 1~ֻ2ְּ3|וּ 1~ֻ2ַּ3ְ|תֶּם 1~ֻ2ַּ3ְ|תֶּן 1~ֻ2ַּ3ְ|נוּ',
 impf:'יְ+1ֻ2ַּ3 תְּ+1ֻ2ַּ3 תְּ+1ֻ2ַּ3 תְּ+1ֻ2ְּ3|ִי אֲ+1ֻ2ַּ3 יְ+1ֻ2ְּ3|וּ תְּ+1ֻ2ַּ3ְ|נָה תְּ+1ֻ2ְּ3|וּ תְּ+1ֻ2ַּ3ְ|נָה נְ+1ֻ2ַּ3',
 inf:'1~ֻ2ַּ3 1~ֻ2ֹּ3',ptc:'מְ+1ֻ2ָּ3 מְ+1ֻ2ֶּ3ֶ|ת מְ+1ֻ2ָּ3|ִים מְ+1ֻ2ָּ3|וֹת'},
 notes:'<p>The פֻּעַל participle often works as an adjective: מְבֹרָךְ “blessed”, מְקֻדָּשׁ “consecrated”.</p><p>The infinitives are very rare.</p>'},
-{name:'Reflexive',heb:'הִתְפַּעֵל',gt:'hitpael',spot:'הִתְ / יִתְ / מִתְ before the root, plus a doubled middle letter (הִתְהַלֵּךְ).',stem:'reflexive of D',termKey:'reflexive',short:'reflexive / reciprocal / iterative',root:'הלך',gl:{v:'walk about',p:'walked about',i:'walking about',n:'walked about'},
+{name:'Reflexive',heb:'הִתְפַּעֵל',code:'HtD',gt:'hitpael',spot:'הִתְ / יִתְ / מִתְ before the root, plus a doubled middle letter (הִתְהַלֵּךְ).',stem:'reflexive of D',termKey:'reflexive',short:'reflexive / reciprocal / iterative',root:'הלך',gl:{v:'walk about',p:'walked about',i:'walking about',n:'walked about'},
 meaning:'Prefix <b>הִתְ־</b> plus a doubled middle letter. It is <b>reflexive</b> (הִתְקַדֵּשׁ “sanctify oneself”), <b>reciprocal</b> (הִתְרָאוּ “they looked at one another”) or <b>iterative</b> — doing something back and forth: הִתְהַלֵּךְ “walk about”.',
 t:{perf:'הִתְ+1~ַ2ֵּ3 הִתְ+1~ַ2ְּ3|ָה הִתְ+1~ַ2ַּ3ְ|תָּ הִתְ+1~ַ2ַּ3ְ|תְּ הִתְ+1~ַ2ַּ3ְ|תִּי הִתְ+1~ַ2ְּ3|וּ הִתְ+1~ַ2ַּ3ְ|תֶּם הִתְ+1~ַ2ַּ3ְ|תֶּן הִתְ+1~ַ2ַּ3ְ|נוּ',
 impf:'יִתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ְּ3|ִי אֶתְ+1~ַ2ֵּ3 יִתְ+1~ַ2ְּ3|וּ תִּתְ+1~ַ2ֵּ3ְ|נָה תִּתְ+1~ַ2ְּ3|וּ תִּתְ+1~ַ2ֵּ3ְ|נָה נִתְ+1~ַ2ֵּ3',
 imv:'הִתְ+1~ַ2ֵּ3 הִתְ+1~ַ2ְּ3|ִי הִתְ+1~ַ2ְּ3|וּ הִתְ+1~ַ2ֵּ3ְ|נָה',inf:'הִתְ+1~ַ2ֵּ3 -',
 ptc:'מִתְ+1~ַ2ֵּ3 מִתְ+1~ַ2ֶּ3ֶ|ת מִתְ+1~ַ2ְּ3|ִים מִתְ+1~ַ2ְּ3|וֹת'},
 notes:'<p><b>Metathesis:</b> before ס שׂ שׁ the ת swaps places with the first root letter: הִשְׁתַּמֵּר (not *הִתְשַׁמֵּר); before צ it also becomes ט: הִצְטַדֵּק.</p><p><b>Assimilation:</b> before ד ט ת the ת merges: הִטַּהֵר “purify oneself”, הִדַּבֵּר.</p><p><b>Consecutive ו:</b> וַיִּתְהַלֵּךְ.</p>'},
-{name:'Causative',heb:'הִפְעִיל',gt:'hifil',spot:'הִ before the root in the perfect and a י before the last letter (הִשְׁלִיךְ); יַ / מַ in the imperfect and participle.',stem:'causative active',termKey:'causative',short:'causative',root:'שׁלך',gl:{v:'throw',p:'threw',i:'throwing',n:'thrown'},
+{name:'Causative',heb:'הִפְעִיל',code:'H',gt:'hifil',spot:'הִ before the root in the perfect and a י before the last letter (הִשְׁלִיךְ); יַ / מַ in the imperfect and participle.',stem:'causative active',termKey:'causative',short:'causative',root:'שׁלך',gl:{v:'throw',p:'threw',i:'throwing',n:'thrown'},
 meaning:'Prefix <b>ה</b> (and an חִירִיק (◌ִ) vowel, often written with י) makes a <b>causative</b>: “cause to …”. מָלַךְ “reign” → הִמְלִיךְ “make king”; זָכַר “remember” → הִזְכִּיר “remind, mention”. Some הִפְעִיל verbs simply mean an action with no קַל: הִשְׁלִיךְ “throw”.',
 t:{perf:'הִ+1ְ2~ִי3 הִ+1ְ2~ִי3|ָה הִ+1ְ2~ַ3ְ|תָּ הִ+1ְ2~ַ3ְ|תְּ הִ+1ְ2~ַ3ְ|תִּי הִ+1ְ2~ִי3|וּ הִ+1ְ2~ַ3ְ|תֶּם הִ+1ְ2~ַ3ְ|תֶּן הִ+1ְ2~ַ3ְ|נוּ',
 impf:'יַ+1ְ2~ִי3 תַּ+1ְ2~ִי3 תַּ+1ְ2~ִי3 תַּ+1ְ2~ִי3|ִי אַ+1ְ2~ִי3 יַ+1ְ2~ִי3|וּ תַּ+1ְ2~ֵ3ְ|נָה תַּ+1ְ2~ִי3|וּ תַּ+1ְ2~ֵ3ְ|נָה נַ+1ְ2~ִי3',
 imv:'הַ+1ְ2~ֵ3 הַ+1ְ2~ִי3|ִי הַ+1ְ2~ִי3|וּ הַ+1ְ2~ֵ3ְ|נָה',inf:'הַ+1ְ2~ִי3 הַ+1ְ2~ֵ3',
 ptc:'מַ+1ְ2~ִי3 מַ+1ְ2~ִי3|ָה מַ+1ְ2~ִי3|ִים מַ+1ְ2~ִי3|וֹת'},
 notes:'<p><b>Jussive & consecutive ו</b> have a short צֵירֵי (◌ֵ): יַשְׁלֵךְ “let him throw”, וַיַּשְׁלֵךְ “and he threw”.</p><p>The prefix ה of the perfect disappears in the imperfect and participle: *יְהַקְטִיל → יַקְטִיל, *מְהַקְטִיל → מַקְטִיל.</p>'},
-{name:'Causative passive',heb:'הָפְעַל',gt:'hofal',spot:'הָ / הֻ before the root and פַּתָּח under the middle letter (הָשְׁלַךְ); מָ / מֻ in the participle.',stem:'causative passive',termKey:'passive',short:'passive of הִפְעִיל',root:'שׁלך',gl:{v:'be thrown',p:'{was} thrown',i:'being thrown',n:'thrown'},
+{name:'Causative passive',heb:'הָפְעַל',code:'Hp',gt:'hofal',spot:'הָ / הֻ before the root and פַּתָּח under the middle letter (הָשְׁלַךְ); מָ / מֻ in the participle.',stem:'causative passive',termKey:'passive',short:'passive of הִפְעִיל',root:'שׁלך',gl:{v:'be thrown',p:'{was} thrown',i:'being thrown',n:'thrown'},
 meaning:'The <b>passive</b> of הִפְעִיל: “be caused to …”. הִשְׁלִיךְ “he threw” → הָשְׁלַךְ “he was thrown”. The prefix vowel is קָמָץ קָטָן (◌ָ, said like חוֹלָם) or קֻבּוּץ (◌ֻ): הָשְׁלַךְ / הֻשְׁלַךְ. No imperative.',
 t:{perf:'הָ+1ְ2~ַ3 הָ+1ְ2~ְ3|ָה הָ+1ְ2~ַ3ְ|תָּ הָ+1ְ2~ַ3ְ|תְּ הָ+1ְ2~ַ3ְ|תִּי הָ+1ְ2~ְ3|וּ הָ+1ְ2~ַ3ְ|תֶּם הָ+1ְ2~ַ3ְ|תֶּן הָ+1ְ2~ַ3ְ|נוּ',
 impf:'יָ+1ְ2~ַ3 תָּ+1ְ2~ַ3 תָּ+1ְ2~ַ3 תָּ+1ְ2~ְ3|ִי אָ+1ְ2~ַ3 יָ+1ְ2~ְ3|וּ תָּ+1ְ2~ַ3ְ|נָה תָּ+1ְ2~ְ3|וּ תָּ+1ְ2~ַ3ְ|נָה נָ+1ְ2~ַ3',
@@ -777,7 +801,7 @@ pron:{'3ms':'אִיהוּ','3fs':'אִיהִי','2ms':'אַתְּ','2fs':'אַת
 tenses:[{k:'perf',use:'Past actions (“he wrote”), mostly in the Gemara’s stories and reports.',n:'Perfect',sub:'past',kind:'past',term:'perfect'},{k:'prs',use:'The Gemara’s present tense: participle and pronoun in one word (אָמֵינָא “I say”, אָמְרִינַן “we say”).',n:'Present',sub:'participle + pronoun',kind:'prs',term:'present'},{k:'ptc',use:'The participle alone: someone doing the action, and the 3rd-person present (אָמַר “he says”).',n:'Participle',sub:'active',kind:'ptc',term:'participle'},{k:'impf',use:'Future, “let…”, and “one might…”: נֵימָא “shall we say?”, תֵּימָא “you might say”.',n:'Imperfect',sub:'future / “let…”',kind:'fut',term:'imperfect'},{k:'imv',use:'Commands: תָּא שְׁמַע “come and hear”, פּוֹק חֲזִי “go out and see”.',n:'Imperative',sub:'command',kind:'imv',term:'imperative'},{k:'inf',use:'“To …”, always with לְ: לְמֵימַר “to say”, לְאַפּוֹקֵי “to exclude”.',n:'Infinitive',sub:'with לְ',kind:'inf',term:'infinitive'},{k:'ptp',use:'“…-ed / is …-ed”: כְּתִיב “it is written”, the Gemara’s way of quoting Scripture.',n:'Passive participle',sub:'פְּעַל',kind:'ptp',term:'participle'}],
 presets:['כתב','פסק','שׁבק','גמר','פרק'],
 binyanim:[
-{name:'Simple',heb:'פְּעַל',gt:'peal',spot:'No prefix in the past (כְּתַב); present כָּתֵיב; future with וֹ (נִיכְתּוֹב).',stem:'simple active',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing',n:'written'},
+{name:'Simple',heb:'פְּעַל',code:'G',gt:'peal',spot:'No prefix in the past (כְּתַב); present כָּתֵיב; future with וֹ (נִיכְתּוֹב).',stem:'simple active',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing',n:'written'},
 meaning:'The basic stem. Perfect כְּתַב, present כָּתֵיב, imperfect נִיכְתּוֹב (or לִיכְתּוֹב), infinitive with מ־: לְמִיכְתַּב.',
 t:{perf:'1~ְ2ַ3 1~ָ2ְ3|ָה 1~ְ2ַ3ְ|תְּ 1~ְ2ַ3ְ|תְּ 1~ְ2ַ3|ִי 1~ָ2ְ3|וּ 1~ְ2ַ3ְ|תּוּ 1~ְ2ַ3|ַן',
 prs:'1~ָ2ֵי3ְ|נָא 1~ָ2ְ3|ַתְּ 1~ָ2ֵי3 1~ָ2ְ3|ָא 1~ָ2ְ3|ִינַן 1~ָ2ְ3|ִיתוּ 1~ָ2ְ3|ֵי',
@@ -785,7 +809,7 @@ ptc:'1~ָ2ֵי3 1~ָ2ְ3|ָא 1~ָ2ְ3|ֵי 1~ָ2ְ3|ָן',
 impf:'נִי+1ְ2~וֹ3 תִּי+1ְ2~וֹ3 תִּי+1ְ2~וֹ3 תִּי+1ְ2~ְ3|ִי אִי+1ְ2~וֹ3 נִי+1ְ2~ְ3|וּ תִּי+1ְ2~ְ3|וּ נִי+1ְ2~וֹ3',
 imv:'1~ְ2וֹ3 1~ְ2וֹ3|ִי 1~ְ2וֹ3|וּ',inf:'לְמִי+1ְ2~ַ3',ptp:'1~ְ2ִי3 1~ְ2ִי3|ָא 1~ְ2ִי3|ֵי 1~ְ2ִי3|ָן'},
 notes:'<p><b>Present tense:</b> the participle fuses with a pronoun: כָּתֵיבְנָא “I (m.) write” (f. כָּתְבָנָא), כָּתְבִינַן “we write”. Add <b>קָא</b> for “is doing right now”: קָא כָּתֵיב “he is writing”.</p><p><b>Imperfect:</b> 3rd person uses נ־ or ל־ (לִיכְתּוֹב “let him write”). 3rd m. sg. and 1st pl. therefore look alike: נִיכְתּוֹב.</p><p><b>Passive participle</b> כְּתִיב “it is written” introduces Bible verses: דִּכְתִיב “as it is written”.</p><p>1st pl. perfect ends in ־ַן: הָא דַּאֲמַרַן “that which we said”. 3rd pl. present ends in ־ֵי: רַבָּנַן אָמְרֵי “the Rabbis say”.</p>'},
-{name:'Simple passive',heb:'אִיתְפְּעֵיל',gt:'itpeel',spot:'אִיתְ before the plain root in the past (אִיתְכְּתִיב); מִתְ in the present.',stem:'passive / reflexive of פְּעַל',termKey:'passive',short:'passive of פְּעַל',root:'כתב',gl:{v:'be written',p:'{was} written',i:'being written',n:'written'},
+{name:'Simple passive',heb:'אִיתְפְּעֵיל',code:'tG',gt:'itpeel',spot:'אִיתְ before the plain root in the past (אִיתְכְּתִיב); מִתְ in the present.',stem:'passive / reflexive of פְּעַל',termKey:'passive',short:'passive of פְּעַל',root:'כתב',gl:{v:'be written',p:'{was} written',i:'being written',n:'written'},
 meaning:'Prefix <b>אִיתְ־</b> on the simple stem: the passive of פְּעַל. The ת often assimilates to the first root letter, giving doubled forms: אִיתְּמַר “it was said” (from אמר), אִיקְּטִיל “he was killed”.',
 t:{perf:'אִיתְ+1~ְ2ִי3 אִיתְ+1~ְ2ִי3|ָה אִיתְ+1~ְ2ִי3ְ|תְּ אִיתְ+1~ְ2ִי3ְ|תְּ אִיתְ+1~ְ2ִי3|ִי אִיתְ+1~ְ2ִי3|וּ אִיתְ+1~ְ2ִי3ְ|תּוּ אִיתְ+1~ְ2ִי3|ַן',
 prs:'מִתְ+1~ְ2ֵי3ְ|נָא מִתְ+1~ַ2ְ3|ַתְּ מִתְ+1~ְ2ֵי3 מִתְ+1~ַ2ְ3|ָא מִתְ+1~ַ2ְ3|ִינַן מִתְ+1~ַ2ְ3|ִיתוּ מִתְ+1~ַ2ְ3|ֵי',
@@ -793,7 +817,7 @@ ptc:'מִתְ+1~ְ2ֵי3 מִתְ+1~ַ2ְ3|ָא מִתְ+1~ַ2ְ3|ֵי מִתְ+
 impf:'נִתְ+1~ְ2ֵי3 תִּתְ+1~ְ2ֵי3 תִּתְ+1~ְ2ֵי3 תִּתְ+1~ַ2ְ3|ִי אֶתְ+1~ְ2ֵי3 נִתְ+1~ַ2ְ3|וּ תִּתְ+1~ַ2ְ3|וּ נִתְ+1~ְ2ֵי3',
 imv:'אִיתְ+1~ְ2ֵי3 אִיתְ+1~ַ2ְ3|ִי אִיתְ+1~ַ2ְ3|וּ',inf:'לְאִיתְ+1~ְ2וֹ3|ֵי'},
 notes:'<p>Talmudic set phrases: <b>אִיתְּמַר</b> “it was stated (by אֲמוֹרָאִים)”, <b>אִיבַּעְיָא לְהוּ</b> “it was asked of them” (from בעי), <b>אִישְׁתְּמִיט</b> “he slipped away”.</p><p>As in Hebrew הִתְפַּעֵל, ת swaps with ס/שׁ/צ: אִישְׁתְּבִיק “was left” (שׁבק).</p>'},
-{name:'Doubled active',heb:'פַּעֵיל',gt:'pael',spot:'A doubled middle letter with פַּתָּח under the first (קַבֵּיל); מְ in the present.',stem:'doubled active',termKey:'intensive',short:'intensive / factitive',root:'קבל',gl:{v:'receive',p:'received',i:'receiving',n:'received'},
+{name:'Doubled active',heb:'פַּעֵיל',code:'D',gt:'pael',spot:'A doubled middle letter with פַּתָּח under the first (קַבֵּיל); מְ in the present.',stem:'doubled active',termKey:'intensive',short:'intensive / factitive',root:'קבל',gl:{v:'receive',p:'received',i:'receiving',n:'received'},
 meaning:'Doubled middle letter: קַבֵּיל “received, accepted”. The Talmud’s technical verbs are often פַּעֵיל: שַׁנֵּי “answer (a difficulty)”, קַשֵּׁי “raise a difficulty”, סַיַּיע “support”.',
 t:{perf:'1~ַ2ֵּי3 1~ַ2ְּ3|ָה 1~ַ2ֵּי3ְ|תְּ 1~ַ2ֵּי3ְ|תְּ 1~ַ2ֵּי3|ִי 1~ַ2ֵּי3|וּ 1~ַ2ֵּי3ְ|תּוּ 1~ַ2ֵּי3|ַן',
 prs:'מְ+1ַ2ֵּי3ְ|נָא מְ+1ַ2ְּ3|ַתְּ מְ+1ַ2ֵּי3 מְ+1ַ2ְּ3|ָא מְ+1ַ2ְּ3|ִינַן מְ+1ַ2ְּ3|ִיתוּ מְ+1ַ2ְּ3|ֵי',
@@ -801,7 +825,7 @@ ptc:'מְ+1ַ2ֵּי3 מְ+1ַ2ְּ3|ָא מְ+1ַ2ְּ3|ֵי מְ+1ַ2ְּ3|ָ�
 impf:'נְ+1ַ2ֵּי3 תְּ+1ַ2ֵּי3 תְּ+1ַ2ֵּי3 תְּ+1ַ2ְּ3|ִי אֲ+1ַ2ֵּי3 נְ+1ַ2ְּ3|וּ תְּ+1ַ2ְּ3|וּ נְ+1ַ2ֵּי3',
 imv:'1~ַ2ֵּי3 1~ַ2ְּ3|ִי 1~ַ2ְּ3|וּ',inf:'לְ+1ַ2ּוֹ3|ֵי'},
 notes:'<p><b>Infinitive in -וֹיֵי</b>: לְקַבּוֹלֵי “to receive”. This shape runs through every derived stem: לְאִיתְקַבּוֹלֵי, לְאַשְׁלוֹמֵי.</p><p>The participle often drops מ in manuscripts and the present can omit the pronoun: מְקַבְּלִי “they receive”.</p>'},
-{name:'Doubled passive',heb:'אִיתְפַּעַל',gt:'itpaal',spot:'אִיתְ plus a doubled middle letter (אִיתְקַבַּל).',stem:'passive / reflexive of פַּעֵיל',termKey:'reflexive',short:'passive or reflexive of פַּעֵיל',root:'קבל',gl:{v:'be accepted',p:'{was} accepted',i:'being accepted',n:'accepted'},
+{name:'Doubled passive',heb:'אִיתְפַּעַל',code:'tD',gt:'itpaal',spot:'אִיתְ plus a doubled middle letter (אִיתְקַבַּל).',stem:'passive / reflexive of פַּעֵיל',termKey:'reflexive',short:'passive or reflexive of פַּעֵיל',root:'קבל',gl:{v:'be accepted',p:'{was} accepted',i:'being accepted',n:'accepted'},
 meaning:'Prefix <b>אִיתְ־</b> + doubled stem: passive or reflexive of פַּעֵיל. אִיתְקַבַּל “was accepted”; אִישְׁתַּנִּי “was changed” (with metathesis).',
 t:{perf:'אִיתְ+1~ַ2ַּ3 אִיתְ+1~ַ2ְּ3|ָה אִיתְ+1~ַ2ַּ3ְ|תְּ אִיתְ+1~ַ2ַּ3ְ|תְּ אִיתְ+1~ַ2ַּ3|ִי אִיתְ+1~ַ2ַּ3|וּ אִיתְ+1~ַ2ַּ3ְ|תּוּ אִיתְ+1~ַ2ַּ3|ַן',
 prs:'מִתְ+1~ַ2ַּ3ְ|נָא מִתְ+1~ַ2ְּ3|ַתְּ מִתְ+1~ַ2ַּ3 מִתְ+1~ַ2ְּ3|ָא מִתְ+1~ַ2ְּ3|ִינַן מִתְ+1~ַ2ְּ3|ִיתוּ מִתְ+1~ַ2ְּ3|ֵי',
@@ -809,7 +833,7 @@ ptc:'מִתְ+1~ַ2ַּ3 מִתְ+1~ַ2ְּ3|ָא מִתְ+1~ַ2ְּ3|ֵי מִ�
 impf:'נִתְ+1~ַ2ַּ3 תִּתְ+1~ַ2ַּ3 תִּתְ+1~ַ2ַּ3 תִּתְ+1~ַ2ְּ3|ִי אֶתְ+1~ַ2ַּ3 נִתְ+1~ַ2ְּ3|וּ תִּתְ+1~ַ2ְּ3|וּ נִתְ+1~ַ2ַּ3',
 imv:'אִיתְ+1~ַ2ַּ3 אִיתְ+1~ַ2ְּ3|ִי אִיתְ+1~ַ2ְּ3|וּ',inf:'לְאִיתְ+1~ַ2ּוֹ3|ֵי'},
 notes:'<p>Written אִיתְ־ on the page: איתקבל. Common examples: אִיתְחַזַּק “was established (as)”, מִתְפַּרְשָׁא “is explained”.</p>'},
-{name:'Causative',heb:'אַפְעֵיל',gt:'afel',spot:'אַ before the root in the past (אַשְׁלֵים); מַ in the present (מַשְׁלֵים).',stem:'causative',termKey:'causative',short:'causative',root:'שׁלם',gl:{v:'complete',p:'completed',i:'completing',n:'completed'},
+{name:'Causative',heb:'אַפְעֵיל',code:'C',gt:'afel',spot:'אַ before the root in the past (אַשְׁלֵים); מַ in the present (מַשְׁלֵים).',stem:'causative',termKey:'causative',short:'causative',root:'שׁלם',gl:{v:'complete',p:'completed',i:'completing',n:'completed'},
 meaning:'Prefix <b>א</b> (perfect, imperative) or <b>מ</b> (participle): “cause to …”. אַשְׁלֵים “completed”, אַפֵּיק “took out” (נפק). The Talmud’s logic words are often אַפְעֵיל: לְאַפּוֹקֵי “to exclude”, לְאוֹקוֹמֵי “to interpret (a source) as referring to…”.',
 t:{perf:'אַ+1ְ2~ֵי3 אַ+1ְ2~ְ3|ָה אַ+1ְ2~ֵי3ְ|תְּ אַ+1ְ2~ֵי3ְ|תְּ אַ+1ְ2~ֵי3|ִי אַ+1ְ2~ֵי3|וּ אַ+1ְ2~ֵי3ְ|תּוּ אַ+1ְ2~ֵי3|ַן',
 prs:'מַ+1ְ2~ֵי3ְ|נָא מַ+1ְ2~ְ3|ַתְּ מַ+1ְ2~ֵי3 מַ+1ְ2~ְ3|ָא מַ+1ְ2~ְ3|ִינַן מַ+1ְ2~ְ3|ִיתוּ מַ+1ְ2~ְ3|ֵי',
@@ -817,7 +841,7 @@ ptc:'מַ+1ְ2~ֵי3 מַ+1ְ2~ְ3|ָא מַ+1ְ2~ְ3|ֵי מַ+1ְ2~ְ3|ָן',
 impf:'נַ+1ְ2~ֵי3 תַּ+1ְ2~ֵי3 תַּ+1ְ2~ֵי3 תַּ+1ְ2~ְ3|ִי אַ+1ְ2~ֵי3 נַ+1ְ2~ְ3|וּ תַּ+1ְ2~ְ3|וּ נַ+1ְ2~ֵי3',
 imv:'אַ+1ְ2~ֵי3 אַ+1ְ2~ְ3|ִי אַ+1ְ2~ְ3|וּ',inf:'לְאַ+1ְ2~וֹ3|ֵי'},
 notes:'<p>Phrases: מַאי <b>אֲתָא לְאַשְׁמוֹעִינַן</b>? “what did he come to teach us?” (אַפְעֵיל of שׁמע with object suffix); <b>מוֹקְמִינַן</b> לַהּ “we interpret it (as)”.</p>'},
-{name:'Causative passive',heb:'אִיתַּפְעַל',gt:'ittafal',spot:'אִיתַּ — with a doubled ת — before the root (אִיתַּשְׁלַם).',stem:'passive of אַפְעֵיל',termKey:'passive',short:'passive of אַפְעֵיל',root:'שׁלם',gl:{v:'be completed',p:'{was} completed',i:'being completed',n:'completed'},
+{name:'Causative passive',heb:'אִיתַּפְעַל',code:'tC',gt:'ittafal',spot:'אִיתַּ — with a doubled ת — before the root (אִיתַּשְׁלַם).',stem:'passive of אַפְעֵיל',termKey:'passive',short:'passive of אַפְעֵיל',root:'שׁלם',gl:{v:'be completed',p:'{was} completed',i:'being completed',n:'completed'},
 meaning:'The passive of אַפְעֵיל: <b>אִיתַּ־</b> (the ת doubled where the א of אַפְעֵיל would be). Less common than the other stems: אִיתַּשְׁלַם “was completed”, אִיתּוֹסַף “was added” (יסף).',
 t:{perf:'אִיתַּ+1ְ2~ַ3 אִיתַּ+1ְ2~ְ3|ָה - - אִיתַּ+1ְ2~ַ3|ִי אִיתַּ+1ְ2~ַ3|וּ - -',
 ptc:'מִתַּ+1ְ2~ַ3 מִתַּ+1ְ2~ְ3|ָא מִתַּ+1ְ2~ְ3|ֵי מִתַּ+1ְ2~ְ3|ָן',
@@ -877,46 +901,46 @@ pron:{'3ms':'הוּא','3fs':'הִיא','2ms':'אַתָּה','2fs':'אַתְּ',
 tenses:[{k:'perf',use:'The past tense: “he wrote”.',n:'Perfect',sub:'past',kind:'past',term:'perfect'},{k:'ptc',use:'The present tense, and general rules: כּוֹתֵב “writes”. With הָיָה it means “used to”: הָיָה כּוֹתֵב.',n:'Participle',sub:'present / habitual',kind:'pres',term:'participle'},{k:'impf',use:'Future and “shall / should”: יִכְתֹּב “he shall write” — common in legal rulings.',n:'Imperfect',sub:'future / modal',kind:'fut',term:'imperfect'},{k:'imv',use:'Direct commands, as in the sayings of פִּרְקֵי אָבוֹת.',n:'Imperative',sub:'command',kind:'imv',term:'imperative'},{k:'inf',use:'“To …”, always with לְ: לִכְתֹּב.',n:'Infinitive',sub:'always with לְ',kind:'inf',term:'infinitive'},{k:'ptp',use:'States that result from an action — the language of Jewish law: אָסוּר “forbidden”, כָּתוּב “written”.',n:'Passive participle',sub:'קַל',kind:'ptp',term:'participle'}],
 presets:['כתב','שׁמר','פסק','זכר','לבשׁ'],
 binyanim:[
-{name:'Simple',heb:'קַל',gt:'qal',spot:'No prefix in the past (כָּתַב); the present is spelled with ו (כּוֹתֵב).',stem:'simple active',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing',n:'written'},
+{name:'Simple',heb:'קַל',code:'G',gt:'qal',spot:'No prefix in the past (כָּתַב); the present is spelled with ו (כּוֹתֵב).',stem:'simple active',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing',n:'written'},
 meaning:'The simple stem. Participles are written in <b>full spelling</b> (with ו): כּוֹתֵב, and the masculine plural often ends in <b>-ִין</b>: כּוֹתְבִין. The infinitive always comes with לְ.',
 t:{perf:'1~ָ2ַ3 1~ָ2ְ3|ָה 1~ָ2ַ3ְ|תָּ 1~ָ2ַ3ְ|תְּ 1~ָ2ַ3ְ|תִּי 1~ָ2ְ3|וּ 1~ְ2ַ3ְ|תֶּם 1~ָ2ַ3ְ|נוּ',
 ptc:'1~וֹ2ֵ3 1~וֹ2ֶ3ֶ|ת 1~וֹ2ְ3|ִין 1~וֹ2ְ3|וֹת',
 impf:'יִ+1ְ2~ֹ3 תִּ+1ְ2~ֹ3 תִּ+1ְ2~ֹ3 תִּ+1ְ2~ְ3|ִי אֶ+1ְ2~ֹ3 יִ+1ְ2~ְ3|וּ תִּ+1ְ2~ְ3|וּ נִ+1ְ2~ֹ3',
 imv:'1~ְ2ֹ3 1~ִ2ְ3|ִי 1~ִ2ְ3|וּ',inf:'לִ+1ְ2~ֹ3',ptp:'1~ָ2וּ3 1~ְ2וּ3|ָה 1~ְ2וּ3|ִין 1~ְ2וּ3|וֹת'},
 notes:'<p><b>Passive participle as perfect-state:</b> שָׁמוּר “kept”, אָסוּר “forbidden”, מֻתָּר “permitted” (הֻפְעַל) — the vocabulary of Jewish law.</p><p><b>Participle + pronoun:</b> כּוֹתְבַנִי (= כּוֹתֵב אֲנִי) appears in some manuscripts. <b>Habitual past:</b> הָיָה כּוֹתֵב “he used to write”.</p><p>2nd pl. past also appears as -תֶּן: כְּתַבְתֶּן.</p>'},
-{name:'Simple passive',heb:'נִפְעַל',gt:'nifal',spot:'נִ before the root in the past and present (נִכְתַּב, נִכְתָּב); a doubled first letter in the future (יִכָּתֵב).',stem:'passive / reflexive',termKey:'passive',short:'passive of קַל',root:'כתב',gl:{v:'be written',p:'{was} written',i:'written / being written',n:'written'},
+{name:'Simple passive',heb:'נִפְעַל',code:'N',gt:'nifal',spot:'נִ before the root in the past and present (נִכְתַּב, נִכְתָּב); a doubled first letter in the future (יִכָּתֵב).',stem:'passive / reflexive',termKey:'passive',short:'passive of קַל',root:'כתב',gl:{v:'be written',p:'{was} written',i:'written / being written',n:'written'},
 meaning:'Passive of קַל, as in the Bible. The infinitive is לְהִכָּתֵב, or in manuscripts with a contracted prefix: לִיכָּתֵב.',
 t:{perf:'נִ+1ְ2~ַ3 נִ+1ְ2~ְ3|ָה נִ+1ְ2~ַ3ְ|תָּ נִ+1ְ2~ַ3ְ|תְּ נִ+1ְ2~ַ3ְ|תִּי נִ+1ְ2~ְ3|וּ נִ+1ְ2~ַ3ְ|תֶּם נִ+1ְ2~ַ3ְ|נוּ',
 ptc:'נִ+1ְ2~ָ3 נִ+1ְ2~ֶ3ֶ|ת נִ+1ְ2~ָ3|ִין נִ+1ְ2~ָ3|וֹת',
 impf:'יִ+1ָּ2ֵ3 תִּ+1ָּ2ֵ3 תִּ+1ָּ2ֵ3 תִּ+1ָּ2ְ3|ִי אֶ+1ָּ2ֵ3 יִ+1ָּ2ְ3|וּ תִּ+1ָּ2ְ3|וּ נִ+1ָּ2ֵ3',
 imv:'הִ+1ָּ2ֵ3 הִ+1ָּ2ְ3|ִי הִ+1ָּ2ְ3|וּ',inf:'לְהִ+1ָּ2ֵ3'},
 notes:'<p>Many verbs prefer the new נִתְפַּעֵל for the passive of פִּעֵל, but נִפְעַל remains the passive of קַל: נִשְׂרַף “was burned”, נֶאֱסַר “was forbidden”.</p>'},
-{name:'Doubled active',heb:'פִּעֵל',gt:'piel',spot:'A doubled middle letter (קִבֵּל); מְ in the present (מְקַבֵּל).',stem:'doubled active',termKey:'intensive',short:'intensive / factitive / denominative',root:'קבל',gl:{v:'receive',p:'received',i:'receiving',n:'received'},
+{name:'Doubled active',heb:'פִּעֵל',code:'D',gt:'piel',spot:'A doubled middle letter (קִבֵּל); מְ in the present (מְקַבֵּל).',stem:'doubled active',termKey:'intensive',short:'intensive / factitive / denominative',root:'קבל',gl:{v:'receive',p:'received',i:'receiving',n:'received'},
 meaning:'Doubled middle letter, as in the Bible. Mishnaic Hebrew extends פִּעֵל to many verbs that were קַל or hollow before: קִיֵּם “fulfil” (from קום), שִׁלֵּם “pay”.',
 t:{perf:'1~ִ2ֵּ3 1~ִ2ְּ3|ָה 1~ִ2ַּ3ְ|תָּ 1~ִ2ַּ3ְ|תְּ 1~ִ2ַּ3ְ|תִּי 1~ִ2ְּ3|וּ 1~ִ2ַּ3ְ|תֶּם 1~ִ2ַּ3ְ|נוּ',
 ptc:'מְ+1ַ2ֵּ3 מְ+1ַ2ֶּ3ֶ|ת מְ+1ַ2ְּ3|ִין מְ+1ַ2ְּ3|וֹת',
 impf:'יְ+1ַ2ֵּ3 תְּ+1ַ2ֵּ3 תְּ+1ַ2ֵּ3 תְּ+1ַ2ְּ3|ִי אֲ+1ַ2ֵּ3 יְ+1ַ2ְּ3|וּ תְּ+1ַ2ְּ3|וּ נְ+1ַ2ֵּ3',
 imv:'1~ַ2ֵּ3 1~ַ2ְּ3|ִי 1~ַ2ְּ3|וּ',inf:'לְ+1ַ2ֵּ3'},
 notes:'<p>מְקַבֵּל “receives”; משֶׁה קִבֵּל תּוֹרָה מִסִּינַי “Moses received Torah from Sinai” (אָבוֹת 1:1).</p>'},
-{name:'Doubled passive',heb:'פֻּעַל',gt:'pual',spot:'Almost only the present, with מְ and קֻבּוּץ: מְקֻבָּל.',stem:'doubled passive',termKey:'passive',short:'passive of פִּעֵל (mainly the participle)',root:'קבל',gl:{v:'be received',p:'{was} received',i:'received / accepted',n:'received'},
+{name:'Doubled passive',heb:'פֻּעַל',code:'Dp',gt:'pual',spot:'Almost only the present, with מְ and קֻבּוּץ: מְקֻבָּל.',stem:'doubled passive',termKey:'passive',short:'passive of פִּעֵל (mainly the participle)',root:'קבל',gl:{v:'be received',p:'{was} received',i:'received / accepted',n:'received'},
 meaning:'In Mishnaic Hebrew the פֻּעַל survives almost only as a <b>participle</b> used like an adjective: מְקֻבָּל “received, accepted”, מְעֻבֶּרֶת “pregnant”, מְקֻדֶּשֶׁת “betrothed”. Finite passives of פִּעֵל use נִתְפַּעֵל.',
 t:{perf:'1~ֻ2ַּ3 1~ֻ2ְּ3|ָה - - - 1~ֻ2ְּ3|וּ - -',ptc:'מְ+1ֻ2ָּ3 מְ+1ֻ2ֶּ3ֶ|ת מְ+1ֻ2ָּ3|ִין מְ+1ֻ2ָּ3|וֹת'},
 notes:'<p>“הֲרֵי אַתְּ מְקֻדֶּשֶׁת לִי” — “behold you are betrothed to me” (the פֻּעַל participle in the betrothal formula).</p>'},
-{name:'Reflexive / passive',heb:'נִתְפַּעֵל',gt:'nitpael',spot:'נִתְ in the past (נִתְקַבֵּל); יִתְ / מִתְ in the future and present.',stem:'reflexive / passive',termKey:'reflexive',short:'reflexive / passive of פִּעֵל (new)',root:'קבל',gl:{v:'be accepted',p:'{was} accepted',i:'being accepted',n:'accepted'},
+{name:'Reflexive / passive',heb:'נִתְפַּעֵל',code:'NtD',gt:'nitpael',spot:'נִתְ in the past (נִתְקַבֵּל); יִתְ / מִתְ in the future and present.',stem:'reflexive / passive',termKey:'reflexive',short:'reflexive / passive of פִּעֵל (new)',root:'קבל',gl:{v:'be accepted',p:'{was} accepted',i:'being accepted',n:'accepted'},
 meaning:'A Mishnaic creation: a <b>נִפְעַל-style נ prefix on the הִתְפַּעֵל</b>. It is used in the perfect (נִתְקַבֵּל “was accepted”), while the imperfect, participle and infinitive keep הִתְפַּעֵל shapes (יִתְקַבֵּל, מִתְקַבֵּל, לְהִתְקַבֵּל).',
 t:{perf:'נִתְ+1~ַ2ֵּ3 נִתְ+1~ַ2ְּ3|ָה נִתְ+1~ַ2ַּ3ְ|תָּ נִתְ+1~ַ2ַּ3ְ|תְּ נִתְ+1~ַ2ַּ3ְ|תִּי נִתְ+1~ַ2ְּ3|וּ נִתְ+1~ַ2ַּ3ְ|תֶּם נִתְ+1~ַ2ַּ3ְ|נוּ',
 ptc:'מִתְ+1~ַ2ֵּ3 מִתְ+1~ַ2ֶּ3ֶ|ת מִתְ+1~ַ2ְּ3|ִין מִתְ+1~ַ2ְּ3|וֹת',
 impf:'יִתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ְּ3|ִי אֶתְ+1~ַ2ֵּ3 יִתְ+1~ַ2ְּ3|וּ תִּתְ+1~ַ2ְּ3|וּ נִתְ+1~ַ2ֵּ3',
 imv:'הִתְ+1~ַ2ֵּ3 הִתְ+1~ַ2ְּ3|ִי הִתְ+1~ַ2ְּ3|וּ',inf:'לְהִתְ+1~ַ2ֵּ3'},
 notes:'<p>Metathesis and assimilation work as in הִתְפַּעֵל: נִשְׁתַּמֵּשׁ “made use of”, נִצְטַעֵר “was sorry”, נִטַּמָּא “became impure” (ת + ט → טּ).</p><p>Biblical הִתְפַּעֵל perfects (הִתְקַבֵּל) still appear too.</p>'},
-{name:'Causative',heb:'הִפְעִיל',gt:'hifil',spot:'הִ before the root and י before the last letter (הִכְנִיס); מַ in the present.',stem:'causative',termKey:'causative',short:'causative',root:'כנס',gl:{v:'bring in',p:'brought in',i:'bringing in',n:'brought in'},
+{name:'Causative',heb:'הִפְעִיל',code:'H',gt:'hifil',spot:'הִ before the root and י before the last letter (הִכְנִיס); מַ in the present.',stem:'causative',termKey:'causative',short:'causative',root:'כנס',gl:{v:'bring in',p:'brought in',i:'bringing in',n:'brought in'},
 meaning:'Causative, as in the Bible. The feminine participle prefers <b>-ֶת</b>: מַכְנֶסֶת (Bible: מַכְנִיסָה).',
 t:{perf:'הִ+1ְ2~ִי3 הִ+1ְ2~ִי3|ָה הִ+1ְ2~ַ3ְ|תָּ הִ+1ְ2~ַ3ְ|תְּ הִ+1ְ2~ַ3ְ|תִּי הִ+1ְ2~ִי3|וּ הִ+1ְ2~ַ3ְ|תֶּם הִ+1ְ2~ַ3ְ|נוּ',
 ptc:'מַ+1ְ2~ִי3 מַ+1ְ2~ֶ3ֶ|ת מַ+1ְ2~ִי3|ִין מַ+1ְ2~ִי3|וֹת',
 impf:'יַ+1ְ2~ִי3 תַּ+1ְ2~ִי3 תַּ+1ְ2~ִי3 תַּ+1ְ2~ִי3|ִי אַ+1ְ2~ִי3 יַ+1ְ2~ִי3|וּ תַּ+1ְ2~ִי3|וּ נַ+1ְ2~ִי3',
 imv:'הַ+1ְ2~ֵ3 הַ+1ְ2~ִי3|ִי הַ+1ְ2~ִי3|וּ',inf:'לְהַ+1ְ2~ִי3'},
 notes:'<p>Contracted infinitive in manuscripts: לַכְנִיס (= לְהַכְנִיס), לַשְׁמִיעַ.</p>'},
-{name:'Causative passive',heb:'הֻפְעַל',gt:'hofal',spot:'הֻ / יֻ / מֻ before the root (הֻכְנַס, מֻתָּר).',stem:'causative passive',termKey:'passive',short:'passive of הִפְעִיל',root:'כנס',gl:{v:'be brought in',p:'{was} brought in',i:'brought in',n:'brought in'},
+{name:'Causative passive',heb:'הֻפְעַל',code:'Hp',gt:'hofal',spot:'הֻ / יֻ / מֻ before the root (הֻכְנַס, מֻתָּר).',stem:'causative passive',termKey:'passive',short:'passive of הִפְעִיל',root:'כנס',gl:{v:'be brought in',p:'{was} brought in',i:'brought in',n:'brought in'},
 meaning:'Passive of הִפְעִיל, with קֻבּוּץ (◌ֻ) throughout. Very common in the participle: מֻתָּר “permitted”, מֻכְשָׁר “fit (for use)”, מֻקְצֶה “set aside”.',
 t:{perf:'הֻ+1ְ2~ַ3 הֻ+1ְ2~ְ3|ָה הֻ+1ְ2~ַ3ְ|תָּ הֻ+1ְ2~ַ3ְ|תְּ הֻ+1ְ2~ַ3ְ|תִּי הֻ+1ְ2~ְ3|וּ הֻ+1ְ2~ַ3ְ|תֶּם הֻ+1ְ2~ַ3ְ|נוּ',
 ptc:'מֻ+1ְ2~ָ3 מֻ+1ְ2~ֶ3ֶ|ת מֻ+1ְ2~ָ3|ִין מֻ+1ְ2~ָ3|וֹת',
@@ -976,48 +1000,48 @@ pron:{'1cs':'אֲנִי','2ms':'אַתָּה','2fs':'אַתְּ','3ms':'הוּא
 tenses:[{k:'past',use:'Things that already happened. The ending tells you who.',n:'Past',sub:'עָבָר',kind:'past',term:'past'},{k:'pres',use:'Now and habitually. Only gender and number change, so the pronoun is always said: אֲנִי כּוֹתֵב.',n:'Present',sub:'הוֹוֶה',kind:'pres',term:'present'},{k:'fut',use:'Things that will happen — plus polite requests, and “don’t” with אַל.',n:'Future',sub:'עָתִיד',kind:'fut',term:'future'},{k:'imv',use:'Direct commands. In everyday speech the future is often used instead.',n:'Imperative',sub:'צִוּוּי',kind:'imv',term:'imperative'},{k:'inf',use:'“To …”, always with לְ: לִכְתֹּב. Used after verbs like רוֹצֶה “want” and צָרִיךְ “need”.',n:'Infinitive',sub:'שֵׁם הַפּוֹעַל',kind:'inf',term:'infinitive'}],
 presets:['כתב','גמר','סגר','למד','פגשׁ'],
 binyanim:[
-{name:'Simple',heb:'פָּעַל',gt:'qal',spot:'No prefix in the past (כָּתַב); the present has ו after the first letter (כּוֹתֵב).',stem:'simple active (קַל)',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing / write(s)',n:'written'},
+{name:'Simple',heb:'פָּעַל',code:'G',gt:'qal',spot:'No prefix in the past (כָּתַב); the present has ו after the first letter (כּוֹתֵב).',stem:'simple active (קַל)',termKey:'active',short:'simple action',root:'כתב',gl:{v:'write',p:'wrote',i:'writing / write(s)',n:'written'},
 meaning:'The basic בִּנְיָן, also called <b>קַל</b>. Two main future patterns: <b>אֶפְעֹל</b> (אֶכְתֹּב) and <b>אֶפְעַל</b> (אֶלְמַד, and verbs with a guttural). The passive participle כָּתוּב “written” works as an adjective.',
 t:{past:'1~ָ2ַ3ְ|תִּי 1~ָ2ַ3ְ|תָּ 1~ָ2ַ3ְ|תְּ 1~ָ2ַ3 1~ָ2ְ3|ָה 1~ָ2ַ3ְ|נוּ 1~ְ2ַ3ְ|תֶּם 1~ְ2ַ3ְ|תֶּן 1~ָ2ְ3|וּ',
 pres:'1~וֹ2ֵ3 1~וֹ2ֶ3ֶ|ת 1~וֹ2ְ3|ִים 1~וֹ2ְ3|וֹת',
 fut:'אֶ+1ְ2~ֹ3 תִּ+1ְ2~ֹ3 תִּ+1ְ2~ְ3|ִי יִ+1ְ2~ֹ3 תִּ+1ְ2~ֹ3 נִ+1ְ2~ֹ3 תִּ+1ְ2~ְ3|וּ יִ+1ְ2~ְ3|וּ',
 imv:'1~ְ2ֹ3 1~ִ2ְ3|ִי 1~ִ2ְ3|וּ',inf:'לִ+1ְ2~ֹ3'},
 notes:'<p><b>Spoken Hebrew:</b> 2nd pl. past is usually pronounced כָּתַבְתֶּם, with the first syllable like the singular (standard כְּתַבְתֶּם); the imperative is often replaced by the future: תִּכְתֹּב! “write!”.</p><p><b>Negative command:</b> אַל + future: אַל תִּכְתֹּב “don’t write”.</p><p>In unpointed spelling: כתבתי, כותב, אכתוב, לכתוב.</p>'},
-{name:'Simple passive',heb:'נִפְעַל',gt:'nifal',spot:'נִ in the past and present (נִכְתַּב, נִכְתָּב); a doubled first letter in the future (יִכָּתֵב).',stem:'passive / middle',termKey:'passive',short:'passive of פָּעַל (also “middle” verbs)',root:'כתב',gl:{v:'be written',p:'{was} written',i:'(is) being written',n:'written'},
+{name:'Simple passive',heb:'נִפְעַל',code:'N',gt:'nifal',spot:'נִ in the past and present (נִכְתַּב, נִכְתָּב); a doubled first letter in the future (יִכָּתֵב).',stem:'passive / middle',termKey:'passive',short:'passive of פָּעַל (also “middle” verbs)',root:'כתב',gl:{v:'be written',p:'{was} written',i:'(is) being written',n:'written'},
 meaning:'Usually the passive of פָּעַל (נִכְתַּב “was written”), but many נִפְעַל verbs are simply intransitive: נִכְנַס “entered”, נִרְדַּם “fell asleep”, נִפְגַּשׁ “met”.',
 t:{past:'נִ+1ְ2~ַ3ְ|תִּי נִ+1ְ2~ַ3ְ|תָּ נִ+1ְ2~ַ3ְ|תְּ נִ+1ְ2~ַ3 נִ+1ְ2~ְ3|ָה נִ+1ְ2~ַ3ְ|נוּ נִ+1ְ2~ַ3ְ|תֶּם נִ+1ְ2~ַ3ְ|תֶּן נִ+1ְ2~ְ3|וּ',
 pres:'נִ+1ְ2~ָ3 נִ+1ְ2~ֶ3ֶ|ת נִ+1ְ2~ָ3|ִים נִ+1ְ2~ָ3|וֹת',
 fut:'אֶ+1ָּ2ֵ3 תִּ+1ָּ2ֵ3 תִּ+1ָּ2ְ3|ִי יִ+1ָּ2ֵ3 תִּ+1ָּ2ֵ3 נִ+1ָּ2ֵ3 תִּ+1ָּ2ְ3|וּ יִ+1ָּ2ְ3|וּ',
 imv:'הִ+1ָּ2ֵ3 הִ+1ָּ2ְ3|ִי הִ+1ָּ2ְ3|וּ',inf:'לְהִ+1ָּ2ֵ3'},
 notes:'<p>Future 1st sg. is often pronounced as if written אִכָּתֵב. In unpointed spelling the future gets a י: ייכתב, תיכתב, להיכתב.</p><p>Present = past 3ms with פַּתָּח (◌ַ): נִכְתָּב “is written” vs. נִכְתַּב “was written”.</p>'},
-{name:'Doubled active',heb:'פִּעֵל',gt:'piel',spot:'חִירִיק under the first letter in the past (סִפֵּר); מְ in the present (מְסַפֵּר).',stem:'active, doubled',termKey:'intensive',short:'active (often from nouns)',root:'ספר',gl:{v:'tell',p:'told',i:'telling / tell(s)',n:'told'},
+{name:'Doubled active',heb:'פִּעֵל',code:'D',gt:'piel',spot:'חִירִיק under the first letter in the past (סִפֵּר); מְ in the present (מְסַפֵּר).',stem:'active, doubled',termKey:'intensive',short:'active (often from nouns)',root:'ספר',gl:{v:'tell',p:'told',i:'telling / tell(s)',n:'told'},
 meaning:'Very productive: most new verbs coined from nouns go here: טִלְפֵּן “phoned”, סִמֵּס “texted”. The דָּגֵשׁ in the middle letter is written but not heard, except that it keeps ב כ פ hard: סִפֵּר with a hard פּ.',
 t:{past:'1~ִ2ַּ3ְ|תִּי 1~ִ2ַּ3ְ|תָּ 1~ִ2ַּ3ְ|תְּ 1~ִ2ֵּ3 1~ִ2ְּ3|ָה 1~ִ2ַּ3ְ|נוּ 1~ִ2ַּ3ְ|תֶּם 1~ִ2ַּ3ְ|תֶּן 1~ִ2ְּ3|וּ',
 pres:'מְ+1ַ2ֵּ3 מְ+1ַ2ֶּ3ֶ|ת מְ+1ַ2ְּ3|ִים מְ+1ַ2ְּ3|וֹת',
 fut:'אֲ+1ַ2ֵּ3 תְּ+1ַ2ֵּ3 תְּ+1ַ2ְּ3|ִי יְ+1ַ2ֵּ3 תְּ+1ַ2ֵּ3 נְ+1ַ2ֵּ3 תְּ+1ַ2ְּ3|וּ יְ+1ַ2ְּ3|וּ',
 imv:'1~ַ2ֵּ3 1~ַ2ְּ3|ִי 1~ַ2ְּ3|וּ',inf:'לְ+1ַ2ֵּ3'},
 notes:'<p>Four-letter roots go into פִּעֵל too: תִּרְגֵּם “translated”, מְתַרְגֵּם, יְתַרְגֵּם, לְתַרְגֵּם.</p><p>Unpointed: סיפר, מספר, יספר, לספר — the י marks the חִירִיק (◌ִ) of the past.</p>'},
-{name:'Doubled passive',heb:'פֻּעַל',gt:'pual',spot:'קֻבּוּץ under the first letter (סֻפַּר); מְ…ֻ in the present (מְסֻפָּר).',stem:'passive of פִּעֵל',termKey:'passive',short:'passive of פִּעֵל',root:'ספר',gl:{v:'be told',p:'{was} told',i:'(is) told',n:'told'},
+{name:'Doubled passive',heb:'פֻּעַל',code:'Dp',gt:'pual',spot:'קֻבּוּץ under the first letter (סֻפַּר); מְ…ֻ in the present (מְסֻפָּר).',stem:'passive of פִּעֵל',termKey:'passive',short:'passive of פִּעֵל',root:'ספר',gl:{v:'be told',p:'{was} told',i:'(is) told',n:'told'},
 meaning:'Passive of פִּעֵל: סֻפַּר “was told”. Common in the present as an adjective: מְסֻדָּר “tidy”, מְעֻנְיָן “interested”, מְסֻבָּךְ “complicated”. No imperative or infinitive.',
 t:{past:'1~ֻ2ַּ3ְ|תִּי 1~ֻ2ַּ3ְ|תָּ 1~ֻ2ַּ3ְ|תְּ 1~ֻ2ַּ3 1~ֻ2ְּ3|ָה 1~ֻ2ַּ3ְ|נוּ 1~ֻ2ַּ3ְ|תֶּם 1~ֻ2ַּ3ְ|תֶּן 1~ֻ2ְּ3|וּ',
 pres:'מְ+1ֻ2ָּ3 מְ+1ֻ2ֶּ3ֶ|ת מְ+1ֻ2ָּ3|ִים מְ+1ֻ2ָּ3|וֹת',
 fut:'אֲ+1ֻ2ַּ3 תְּ+1ֻ2ַּ3 תְּ+1ֻ2ְּ3|ִי יְ+1ֻ2ַּ3 תְּ+1ֻ2ַּ3 נְ+1ֻ2ַּ3 תְּ+1ֻ2ְּ3|וּ יְ+1ֻ2ְּ3|וּ'},
 notes:'<p>Unpointed spelling adds ו for the קֻבּוּץ (◌ֻ): סופר, מסופר.</p>'},
-{name:'Reflexive',heb:'הִתְפַּעֵל',gt:'hitpael',spot:'הִתְ / מִתְ / יִתְ before the root (הִתְלַבֵּשׁ).',stem:'reflexive / reciprocal',termKey:'reflexive',short:'reflexive, reciprocal, change of state',root:'לבשׁ',gl:{v:'get dressed',p:'got dressed',i:'getting dressed',n:'dressed'},
+{name:'Reflexive',heb:'הִתְפַּעֵל',code:'HtD',gt:'hitpael',spot:'הִתְ / מִתְ / יִתְ before the root (הִתְלַבֵּשׁ).',stem:'reflexive / reciprocal',termKey:'reflexive',short:'reflexive, reciprocal, change of state',root:'לבשׁ',gl:{v:'get dressed',p:'got dressed',i:'getting dressed',n:'dressed'},
 meaning:'Doing something to oneself (הִתְלַבֵּשׁ “got dressed”), to each other (הִתְכַּתְּבוּ “corresponded”), or becoming something (הִתְבַּגֵּר “grew up”).',
 t:{past:'הִתְ+1~ַ2ַּ3ְ|תִּי הִתְ+1~ַ2ַּ3ְ|תָּ הִתְ+1~ַ2ַּ3ְ|תְּ הִתְ+1~ַ2ֵּ3 הִתְ+1~ַ2ְּ3|ָה הִתְ+1~ַ2ַּ3ְ|נוּ הִתְ+1~ַ2ַּ3ְ|תֶּם הִתְ+1~ַ2ַּ3ְ|תֶּן הִתְ+1~ַ2ְּ3|וּ',
 pres:'מִתְ+1~ַ2ֵּ3 מִתְ+1~ַ2ֶּ3ֶ|ת מִתְ+1~ַ2ְּ3|ִים מִתְ+1~ַ2ְּ3|וֹת',
 fut:'אֶתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ְּ3|ִי יִתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ֵּ3 נִתְ+1~ַ2ֵּ3 תִּתְ+1~ַ2ְּ3|וּ יִתְ+1~ַ2ְּ3|וּ',
 imv:'הִתְ+1~ַ2ֵּ3 הִתְ+1~ַ2ְּ3|ִי הִתְ+1~ַ2ְּ3|וּ',inf:'לְהִתְ+1~ַ2ֵּ3'},
 notes:'<p><b>Metathesis:</b> with ס/שׂ/שׁ first, ת and the root letter swap: הִסְתַּדֵּר “managed”, הִשְׁתַּמֵּשׁ “used”; with צ the ת becomes ט: הִצְטַלֵּם “had a photo taken”; with ז it becomes ד: הִזְדַּקֵּן “grew old”.</p><p>With ד/ט/ת first, the ת merges: הִדַּרְדֵּר, הִטַּפֵּל.</p>'},
-{name:'Causative',heb:'הִפְעִיל',gt:'hifil',spot:'הִ in the past and a י before the last letter (הִזְמִין); מַ in the present.',stem:'causative',termKey:'causative',short:'causative (also many plain actions)',root:'זמן',gl:{v:'invite',p:'invited',i:'inviting / invite(s)',n:'invited'},
+{name:'Causative',heb:'הִפְעִיל',code:'H',gt:'hifil',spot:'הִ in the past and a י before the last letter (הִזְמִין); מַ in the present.',stem:'causative',termKey:'causative',short:'causative (also many plain actions)',root:'זמן',gl:{v:'invite',p:'invited',i:'inviting / invite(s)',n:'invited'},
 meaning:'Causative: “make (someone) do”: הִלְבִּישׁ “dressed (someone)”, הִכְתִּיב “dictated” (made write). Many הִפְעִיל verbs are simply actions: הִזְמִין “invited, ordered”, הִתְחִיל “began”.',
 t:{past:'הִ+1ְ2~ַ3ְ|תִּי הִ+1ְ2~ַ3ְ|תָּ הִ+1ְ2~ַ3ְ|תְּ הִ+1ְ2~ִי3 הִ+1ְ2~ִי3|ָה הִ+1ְ2~ַ3ְ|נוּ הִ+1ְ2~ַ3ְ|תֶּם הִ+1ְ2~ַ3ְ|תֶּן הִ+1ְ2~ִי3|וּ',
 pres:'מַ+1ְ2~ִי3 מַ+1ְ2~ִי3|ָה מַ+1ְ2~ִי3|ִים מַ+1ְ2~ִי3|וֹת',
 fut:'אַ+1ְ2~ִי3 תַּ+1ְ2~ִי3 תַּ+1ְ2~ִי3|ִי יַ+1ְ2~ִי3 תַּ+1ְ2~ִי3 נַ+1ְ2~ִי3 תַּ+1ְ2~ִי3|וּ יַ+1ְ2~ִי3|וּ',
 imv:'הַ+1ְ2~ֵ3 הַ+1ְ2~ִי3|ִי הַ+1ְ2~ִי3|וּ',inf:'לְהַ+1ְ2~ִי3'},
 notes:'<p>When the last root letter is נ or ת and the ending starts with the same letter, they merge: הִזְמַנּוּ “we invited” (not הִזְמַנְנוּ). The chart does this automatically.</p><p>In speech the 1st sg. future is often יַזְמִין (“I will invite”) — standard is אַזְמִין.</p>'},
-{name:'Causative passive',heb:'הֻפְעַל',gt:'hofal',spot:'הֻ / מֻ / יֻ before the root (הֻזְמַן, מֻזְמָן).',stem:'passive of הִפְעִיל',termKey:'passive',short:'passive of הִפְעִיל',root:'זמן',gl:{v:'be invited',p:'{was} invited',i:'(is) invited',n:'invited'},
+{name:'Causative passive',heb:'הֻפְעַל',code:'Hp',gt:'hofal',spot:'הֻ / מֻ / יֻ before the root (הֻזְמַן, מֻזְמָן).',stem:'passive of הִפְעִיל',termKey:'passive',short:'passive of הִפְעִיל',root:'זמן',gl:{v:'be invited',p:'{was} invited',i:'(is) invited',n:'invited'},
 meaning:'Passive of הִפְעִיל, vowel קֻבּוּץ (◌ֻ): הֻזְמַן “was invited/ordered”. Present forms are frequent as adjectives: מֻכָּר “familiar”, מֻמְלָץ “recommended”. No imperative or infinitive.',
 t:{past:'הֻ+1ְ2~ַ3ְ|תִּי הֻ+1ְ2~ַ3ְ|תָּ הֻ+1ְ2~ַ3ְ|תְּ הֻ+1ְ2~ַ3 הֻ+1ְ2~ְ3|ָה הֻ+1ְ2~ַ3ְ|נוּ הֻ+1ְ2~ַ3ְ|תֶּם הֻ+1ְ2~ַ3ְ|תֶּן הֻ+1ְ2~ְ3|וּ',
 pres:'מֻ+1ְ2~ָ3 מֻ+1ְ2~ֶ3ֶ|ת מֻ+1ְ2~ָ3|ִים מֻ+1ְ2~ָ3|וֹת',
@@ -1168,9 +1192,9 @@ function vAbout(lang){
  return `<section class="blk"><div class="head"><div><h2>${esc(lang.name)}</h2></div><div class="he big">${esc(lang.heb)}</div></div>${bidi(lang.intro)}
  <div class="facts">${lang.facts.map(f=>`<div><b>${esc(f[0])}</b>${bidi(f[1])}</div>`).join('')}</div>
  <h3 style="margin:10px 0">The verb patterns (בִּנְיָנִים) at a glance</h3>${howto('Every verb is a root placed into one of these patterns. Each pattern adds its own kind of meaning. Tap a name to open its full chart.')}
- <div class="scroll"><table class="dtab stack"><thead><tr><th>Pattern</th><th>Type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
+ <div class="scroll"><table class="dtab stack"><thead><tr><th>Pattern</th><th>Code</th><th>Type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
  ${lang.binyanim.map((b,i)=>{const root=parseRoot(b.root);const ps=lang.persons[lang.tenses[0].k].split(' ');const j=Math.max(0,ps.indexOf('3ms'));const t=b.t[lang.tenses[0].k];const s=t?fill(t.split(' ')[j],root):'-';
-  return `<tr><td><button class="btn" data-gobin="${i}"><span class="he">${esc(b.heb)}</span> ${esc(b.name)}</button></td><td>${term(b.termKey||'binyan',b.stem)}</td><td>${bidi(esc(b.short))}</td><td>${formBtn(s,{bin:b.heb,p:ps[j],T:lang.tenses[0].n,kind:lang.tenses[0].kind,g:st.gl?gloss(b.gl,lang.tenses[0].kind,ps[j]):''})}</td></tr>`}).join('')}
+  return `<tr><td><button class="btn" data-gobin="${i}"><span class="he">${esc(b.heb)}</span> ${esc(b.name)}</button></td><td>${codeBadge(b.code)}</td><td>${term(b.termKey||'binyan',b.stem)}</td><td>${bidi(esc(b.short))}</td><td>${formBtn(s,{bin:b.heb,p:ps[j],T:lang.tenses[0].n,kind:lang.tenses[0].kind,g:st.gl?gloss(b.gl,lang.tenses[0].kind,ps[j]):''})}</td></tr>`}).join('')}
  </tbody></table></div></section>`}
 
 function notesCards(html){if(!html)return'';
@@ -1178,6 +1202,9 @@ function notesCards(html){if(!html)return'';
  return `<h3 class="sech">Things to notice</h3><div class="ncards">${ps.map(p=>{let h='Good to know',body=p;const m=p.match(/^<b>([^<]+?)<\/b>\s*:?\s*/);
   if(m&&/[:?]$/.test(m[1].trim())||m&&/^<b>[^<]+<\/b>\s*:/.test(p)){h=m[1].replace(/[:\s]+$/,'');body=p.slice(m[0].length);body=body.charAt(0).toUpperCase()+body.slice(1)}
   return `<div class="ncard"><h4>${bidi(h)}</h4><p>${bidi(body)}</p></div>`}).join('')}</div>`}
+const SC=window.STEMCODES||{};
+const codeBadge=c=>c?`<button class="code" data-term="stemcodes" title="${esc((SC[c]||[''])[0])}">${esc(c)}</button>`:'';
+const codeLine=c=>c&&SC[c]?`<p class="codeline">Scholarly code ${codeBadge(c)} — from ${esc(SC[c][0])}. ${bidi(esc(SC[c][1]))} <button class="term" data-term="stemcodes">How the codes work</button></p>`:'';
 function howto(t){return `<p class="howto">${bidi(t)}</p>`}
 function infoBlocks(items){return `<div class="iblocks">${items.filter(x=>x[1]).map(([h,b,cls])=>`<div class="iblock ${cls||''}"><h4>${h}</h4><p>${bidi(b)}</p></div>`).join('')}</div>`}
 function vVerbs(lang){
@@ -1187,12 +1214,13 @@ function vVerbs(lang){
  return howto('Choose a verb pattern (בִּנְיָן). Each card below is one tense or form, with a row for each person. <span class="kp">Prefix</span> and <span class="ks">suffix</span> are coloured; “—” means the form doesn’t exist. Tap any form to see how it’s built.')+
  `<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
  <div class="head"><div><h2>${esc(b.name)}</h2><p class="kicker">${bidi(esc(b.short))} · ${term(b.gt||'binyan','About this pattern')}</p></div><div class="he big">${esc(b.heb)}</div></div>
+ ${codeLine(b.code)}
  ${infoBlocks([['What it does',b.meaning],['How to recognise it',b.spot,'spot']])}
  <div class="rootbox"><label for="rootIn">Root:</label><input id="rootIn" value="${esc(rootStr)}" maxlength="8" aria-label="Root letters" autocomplete="off">
  ${lang.presets.map(r=>`<button class="btn he" data-root="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn" data-root="${esc(b.root)}">Reset</button>
  <span style="color:var(--mute);font-size:15px">${isDef?`Example root <span class="he">${esc(b.root)}</span> “${esc(b.gl.v.replace(/^be /,''))}”`:'Your root — English meanings hidden'}</span></div>
  ${warn.length&&!isDef?`<p class="warn">Careful: ${bidi(esc(warn.join('; ')))}. This chart shows the regular pattern only — see <button class="term" data-go="weak">Irregular roots</button>.</p>`:''}
- ${tenseCards(lang,forms,{bin:b.heb},isDef?b.gl:null)}
+ ${tenseCards(lang,forms,{bin:b.heb+(b.code?' · '+b.code:'')},isDef?b.gl:null)}
  ${notesCards(b.notes)}`}
 
 function vWeak(lang){
@@ -1206,7 +1234,7 @@ function vWeak(lang){
 
 function vDerived(lang){const d=lang.derived;
  return seg('derived')+`<h2>Irregular roots across all patterns</h2>`+howto('<b>Why this table:</b> “By class” shows each weak class only in the simple pattern. This grid gives the three forms you meet first in every other pattern, so you can recognise a weak verb whichever בִּנְיָן it is in. Tap any form for details.')+`<p class="meaning">${bidi(d.intro)}</p>
- <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+ <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>{const bb=lang.binyanim.find(x=>x.heb===c);return `<th><span class="he" style="font-size:18px">${esc(c)}</span>${bb&&bb.code?' '+codeBadge(bb.code):''}</th>`}).join('')}</tr></thead><tbody>
  ${d.rows.map(r=>`<tr><th style="text-align:start">${bidi(esc(r[0]))}<br><small class="he" style="font-weight:400">${esc(r[1])}</small></th>${r[2].map((c,ci)=>{if(!c)return`<td class="reg">regular</td>`;const fs=c.split(' ');return `<td>${fs.map((s,k)=>formBtn(s,{bin:d.cols[ci]+' · '+r[0],T:d.labels[k],p:d.lp[k],kind:''})).join('')}</td>`}).join('')}</tr>`).join('')}
  </tbody></table></div><p style="color:var(--mute);font-size:15px">Each cell, top to bottom: ${esc(d.labels.join(' · '))}. “regular” means the root behaves like the regular verb in that pattern.</p>`}
 
@@ -1218,12 +1246,12 @@ const LNAME={bh:'Biblical',ba:'Talmudic Aramaic',mh:'Mishnaic',mod:'Modern'};
 function exHTML(t,only){const ls=only&&only!=='all'?[only]:ORDER;return ls.filter(l=>t.x&&t.x[l]).map(l=>`<div class="hx">${ls.length>1?`<span class="tag">${esc(LNAME[l])}</span>`:''}${t.x[l].map(p=>`<span class="hp"><span class="he">${esc(p[0])}</span> <span class="gl2">${bidi(esc(p[1]))}</span></span>`).join('')}</div>`).join('')}
 function termDetail(k,only){const t=G[k];const ex=exHTML(t,only);const more=only&&only!=='all'&&t.x&&Object.keys(t.x).length>1;
  return `<div class="mhd"><div class="he mhe">${esc(t.h)}</div><h2 id="mt">${bidi(esc(t.t))}</h2><div class="mmeta"><span class="cat">${esc(GC[t.c]||'')}</span><span class="used">Used in: ${t.L.map(l=>esc(LNAME[l])).join(' · ')}</span></div></div>
- <p class="brief">${bidi(esc(t.b))}</p><p class="def">${bidi(esc(t.d))}</p>
+ <p class="brief">${bidi(esc(t.b))}</p>${t.code?codeLine(t.code):''}<p class="def">${bidi(esc(t.d))}</p>${t.tbl?`<div class="scroll"><table class="ctab"><thead><tr><th>Code</th><th>Comes from</th><th>Marks</th><th>Hebrew / Aramaic</th></tr></thead><tbody>${t.tbl.map(r=>`<tr><td><span class="code">${esc(r[0])}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${bidi(esc(r[3]))}</td></tr>`).join('')}</tbody></table></div>`:''}
  <div class="ex"><b class="lbl">In English</b><ul>${t.en.map(e=>`<li>${bidi(e)}</li>`).join('')}</ul></div>
  ${ex?`<div class="hxs"><b class="lbl">In ${only&&only!=='all'?esc(LNAME[only]):'each form of Hebrew'}</b>${ex}</div>`:''}
  ${t.n?`<p class="note">${bidi(esc(t.n))}</p>`:''}
  <div class="mact">${more?`<button class="btn" data-term="${k}" data-only="all">Examples from every form</button>`:''}${st.lang!=='terms'?`<button class="btn" data-goterm="${k}">Open the dictionary</button>`:''}</div>`}
-function termItem(k){const t=G[k];return `<button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${bidi(esc(t.t))}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${bidi(esc(t.b))}</span><span class="tmore">More detail →</span></button>`}
+function termItem(k){const t=G[k];return `<button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${bidi(esc(t.t))}${t.code?` <span class="code">${esc(t.code)}</span>`:''}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${bidi(esc(t.b))}</span><span class="tmore">More detail →</span></button>`}
 function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'all';
  const ks=Object.keys(G).filter(k=>{const t=G[k];if(fl!=='all'&&!t.L.includes(fl))return false;if(fc!=='all'&&t.c!==fc)return false;if(!q)return true;
   return (t.t+' '+t.h+' '+t.b+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});

@@ -85,9 +85,9 @@ function vAbout(lang){
  return `<section class="blk"><div class="head"><div><h2>${esc(lang.name)}</h2></div><div class="he big">${esc(lang.heb)}</div></div>${bidi(lang.intro)}
  <div class="facts">${lang.facts.map(f=>`<div><b>${esc(f[0])}</b>${bidi(f[1])}</div>`).join('')}</div>
  <h3 style="margin:10px 0">The verb patterns (בִּנְיָנִים) at a glance</h3>${howto('Every verb is a root placed into one of these patterns. Each pattern adds its own kind of meaning. Tap a name to open its full chart.')}
- <div class="scroll"><table class="dtab stack"><thead><tr><th>Pattern</th><th>Type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
+ <div class="scroll"><table class="dtab stack"><thead><tr><th>Pattern</th><th>Code</th><th>Type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
  ${lang.binyanim.map((b,i)=>{const root=parseRoot(b.root);const ps=lang.persons[lang.tenses[0].k].split(' ');const j=Math.max(0,ps.indexOf('3ms'));const t=b.t[lang.tenses[0].k];const s=t?fill(t.split(' ')[j],root):'-';
-  return `<tr><td><button class="btn" data-gobin="${i}"><span class="he">${esc(b.heb)}</span> ${esc(b.name)}</button></td><td>${term(b.termKey||'binyan',b.stem)}</td><td>${bidi(esc(b.short))}</td><td>${formBtn(s,{bin:b.heb,p:ps[j],T:lang.tenses[0].n,kind:lang.tenses[0].kind,g:st.gl?gloss(b.gl,lang.tenses[0].kind,ps[j]):''})}</td></tr>`}).join('')}
+  return `<tr><td><button class="btn" data-gobin="${i}"><span class="he">${esc(b.heb)}</span> ${esc(b.name)}</button></td><td>${codeBadge(b.code)}</td><td>${term(b.termKey||'binyan',b.stem)}</td><td>${bidi(esc(b.short))}</td><td>${formBtn(s,{bin:b.heb,p:ps[j],T:lang.tenses[0].n,kind:lang.tenses[0].kind,g:st.gl?gloss(b.gl,lang.tenses[0].kind,ps[j]):''})}</td></tr>`}).join('')}
  </tbody></table></div></section>`}
 
 function notesCards(html){if(!html)return'';
@@ -95,6 +95,9 @@ function notesCards(html){if(!html)return'';
  return `<h3 class="sech">Things to notice</h3><div class="ncards">${ps.map(p=>{let h='Good to know',body=p;const m=p.match(/^<b>([^<]+?)<\/b>\s*:?\s*/);
   if(m&&/[:?]$/.test(m[1].trim())||m&&/^<b>[^<]+<\/b>\s*:/.test(p)){h=m[1].replace(/[:\s]+$/,'');body=p.slice(m[0].length);body=body.charAt(0).toUpperCase()+body.slice(1)}
   return `<div class="ncard"><h4>${bidi(h)}</h4><p>${bidi(body)}</p></div>`}).join('')}</div>`}
+const SC=window.STEMCODES||{};
+const codeBadge=c=>c?`<button class="code" data-term="stemcodes" title="${esc((SC[c]||[''])[0])}">${esc(c)}</button>`:'';
+const codeLine=c=>c&&SC[c]?`<p class="codeline">Scholarly code ${codeBadge(c)} — from ${esc(SC[c][0])}. ${bidi(esc(SC[c][1]))} <button class="term" data-term="stemcodes">How the codes work</button></p>`:'';
 function howto(t){return `<p class="howto">${bidi(t)}</p>`}
 function infoBlocks(items){return `<div class="iblocks">${items.filter(x=>x[1]).map(([h,b,cls])=>`<div class="iblock ${cls||''}"><h4>${h}</h4><p>${bidi(b)}</p></div>`).join('')}</div>`}
 function vVerbs(lang){
@@ -104,12 +107,13 @@ function vVerbs(lang){
  return howto('Choose a verb pattern (בִּנְיָן). Each card below is one tense or form, with a row for each person. <span class="kp">Prefix</span> and <span class="ks">suffix</span> are coloured; “—” means the form doesn’t exist. Tap any form to see how it’s built.')+
  `<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
  <div class="head"><div><h2>${esc(b.name)}</h2><p class="kicker">${bidi(esc(b.short))} · ${term(b.gt||'binyan','About this pattern')}</p></div><div class="he big">${esc(b.heb)}</div></div>
+ ${codeLine(b.code)}
  ${infoBlocks([['What it does',b.meaning],['How to recognise it',b.spot,'spot']])}
  <div class="rootbox"><label for="rootIn">Root:</label><input id="rootIn" value="${esc(rootStr)}" maxlength="8" aria-label="Root letters" autocomplete="off">
  ${lang.presets.map(r=>`<button class="btn he" data-root="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn" data-root="${esc(b.root)}">Reset</button>
  <span style="color:var(--mute);font-size:15px">${isDef?`Example root <span class="he">${esc(b.root)}</span> “${esc(b.gl.v.replace(/^be /,''))}”`:'Your root — English meanings hidden'}</span></div>
  ${warn.length&&!isDef?`<p class="warn">Careful: ${bidi(esc(warn.join('; ')))}. This chart shows the regular pattern only — see <button class="term" data-go="weak">Irregular roots</button>.</p>`:''}
- ${tenseCards(lang,forms,{bin:b.heb},isDef?b.gl:null)}
+ ${tenseCards(lang,forms,{bin:b.heb+(b.code?' · '+b.code:'')},isDef?b.gl:null)}
  ${notesCards(b.notes)}`}
 
 function vWeak(lang){
@@ -123,7 +127,7 @@ function vWeak(lang){
 
 function vDerived(lang){const d=lang.derived;
  return seg('derived')+`<h2>Irregular roots across all patterns</h2>`+howto('<b>Why this table:</b> “By class” shows each weak class only in the simple pattern. This grid gives the three forms you meet first in every other pattern, so you can recognise a weak verb whichever בִּנְיָן it is in. Tap any form for details.')+`<p class="meaning">${bidi(d.intro)}</p>
- <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+ <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>{const bb=lang.binyanim.find(x=>x.heb===c);return `<th><span class="he" style="font-size:18px">${esc(c)}</span>${bb&&bb.code?' '+codeBadge(bb.code):''}</th>`}).join('')}</tr></thead><tbody>
  ${d.rows.map(r=>`<tr><th style="text-align:start">${bidi(esc(r[0]))}<br><small class="he" style="font-weight:400">${esc(r[1])}</small></th>${r[2].map((c,ci)=>{if(!c)return`<td class="reg">regular</td>`;const fs=c.split(' ');return `<td>${fs.map((s,k)=>formBtn(s,{bin:d.cols[ci]+' · '+r[0],T:d.labels[k],p:d.lp[k],kind:''})).join('')}</td>`}).join('')}</tr>`).join('')}
  </tbody></table></div><p style="color:var(--mute);font-size:15px">Each cell, top to bottom: ${esc(d.labels.join(' · '))}. “regular” means the root behaves like the regular verb in that pattern.</p>`}
 
@@ -135,12 +139,12 @@ const LNAME={bh:'Biblical',ba:'Talmudic Aramaic',mh:'Mishnaic',mod:'Modern'};
 function exHTML(t,only){const ls=only&&only!=='all'?[only]:ORDER;return ls.filter(l=>t.x&&t.x[l]).map(l=>`<div class="hx">${ls.length>1?`<span class="tag">${esc(LNAME[l])}</span>`:''}${t.x[l].map(p=>`<span class="hp"><span class="he">${esc(p[0])}</span> <span class="gl2">${bidi(esc(p[1]))}</span></span>`).join('')}</div>`).join('')}
 function termDetail(k,only){const t=G[k];const ex=exHTML(t,only);const more=only&&only!=='all'&&t.x&&Object.keys(t.x).length>1;
  return `<div class="mhd"><div class="he mhe">${esc(t.h)}</div><h2 id="mt">${bidi(esc(t.t))}</h2><div class="mmeta"><span class="cat">${esc(GC[t.c]||'')}</span><span class="used">Used in: ${t.L.map(l=>esc(LNAME[l])).join(' · ')}</span></div></div>
- <p class="brief">${bidi(esc(t.b))}</p><p class="def">${bidi(esc(t.d))}</p>
+ <p class="brief">${bidi(esc(t.b))}</p>${t.code?codeLine(t.code):''}<p class="def">${bidi(esc(t.d))}</p>${t.tbl?`<div class="scroll"><table class="ctab"><thead><tr><th>Code</th><th>Comes from</th><th>Marks</th><th>Hebrew / Aramaic</th></tr></thead><tbody>${t.tbl.map(r=>`<tr><td><span class="code">${esc(r[0])}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${bidi(esc(r[3]))}</td></tr>`).join('')}</tbody></table></div>`:''}
  <div class="ex"><b class="lbl">In English</b><ul>${t.en.map(e=>`<li>${bidi(e)}</li>`).join('')}</ul></div>
  ${ex?`<div class="hxs"><b class="lbl">In ${only&&only!=='all'?esc(LNAME[only]):'each form of Hebrew'}</b>${ex}</div>`:''}
  ${t.n?`<p class="note">${bidi(esc(t.n))}</p>`:''}
  <div class="mact">${more?`<button class="btn" data-term="${k}" data-only="all">Examples from every form</button>`:''}${st.lang!=='terms'?`<button class="btn" data-goterm="${k}">Open the dictionary</button>`:''}</div>`}
-function termItem(k){const t=G[k];return `<button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${bidi(esc(t.t))}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${bidi(esc(t.b))}</span><span class="tmore">More detail →</span></button>`}
+function termItem(k){const t=G[k];return `<button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${bidi(esc(t.t))}${t.code?` <span class="code">${esc(t.code)}</span>`:''}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${bidi(esc(t.b))}</span><span class="tmore">More detail →</span></button>`}
 function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'all';
  const ks=Object.keys(G).filter(k=>{const t=G[k];if(fl!=='all'&&!t.L.includes(fl))return false;if(fc!=='all'&&t.c!==fc)return false;if(!q)return true;
   return (t.t+' '+t.h+' '+t.b+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});
