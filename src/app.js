@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const DAG='ּ',SHVA='ְ',MARKS=/[֑-ׇ]/g;
 const BGD='בגדכפת',SOF={'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'},UNSOF={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const isL=c=>c>='א'&&c<='ת';
-const L=window.LANGS,G=window.GLOSS;
+const L=window.LANGS,G=window.GLOSS,GC=window.GCATS;
 const ORDER=['bh','ba','mh','mod'];
 
 /* ---------- engine ---------- */
@@ -118,11 +118,21 @@ function vParts(lang){
  return lang.particles.map(sec=>`<section class="blk"><h2 style="font-size:24px;margin-bottom:6px">${sec.term?term(sec.term,sec.title):esc(sec.title)}</h2>${sec.intro?`<p>${sec.intro}</p>`:''}
  <div class="scroll"><table class="ptab stack"><thead><tr><th>Form</th><th>What it is</th><th>English</th></tr></thead><tbody>${sec.rows.map(r=>`<tr><td class="h">${formBtn(r[0],{T:sec.title,p:'',lbl:r[1],g:r[2],kind:'part'})}</td><td class="l">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}
 
-function vTerms(){const q=(st.q||'').toLowerCase();
- const ks=Object.keys(G).sort((a,b)=>G[a].t.localeCompare(G[b].t)).filter(k=>!q||(G[k].t+G[k].d+G[k].e).toLowerCase().includes(q));
- return `<h2>English grammar terms, explained with English</h2><p class="meaning">Every term used in the four grammars, with an everyday English example first and then the Hebrew or Aramaic connection.</p>
- <input class="search" id="q" placeholder="Search terms (e.g. participle)" value="${esc(st.q||'')}" aria-label="Search terms">
- <div class="gl">${ks.map(k=>`<article id="t-${k}"><h3>${esc(G[k].t)}</h3><p style="margin:.2em 0">${esc(G[k].d)}</p><div class="ex">${G[k].e}</div>${G[k].h?`<p class="hx">${G[k].h}</p>`:''}</article>`).join('')||'<p>No terms match.</p>'}</div>`}
+const LNAME={bh:'Biblical',ba:'Talmudic Aramaic',mh:'Mishnaic',mod:'Modern'};
+function exHTML(t,only){const ls=only&&only!=='all'?[only]:ORDER;return ls.filter(l=>t.x&&t.x[l]).map(l=>`<div class="hx">${ls.length>1?`<span class="tag">${esc(LNAME[l])}</span>`:''}${t.x[l].map(p=>`<span class="hp"><span class="he">${esc(p[0])}</span> <span class="gl2">${esc(p[1])}</span></span>`).join('')}</div>`).join('')}
+function termCard(k,only){const t=G[k];return `<article id="t-${k}"><div class="th"><h3>${esc(t.t)}</h3><span class="cat">${esc(GC[t.c]||'')}</span></div>
+ <p class="def">${esc(t.d)}</p><div class="ex"><b class="lbl">In English</b><ul>${t.en.map(e=>`<li>${e}</li>`).join('')}</ul></div>
+ ${exHTML(t,only)?`<div class="hxs"><b class="lbl">In ${only&&only!=='all'?esc(LNAME[only]):'each form of Hebrew'}</b>${exHTML(t,only)}</div>`:''}${t.n?`<p class="note">${esc(t.n)}</p>`:''}</article>`}
+function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'all';
+ const ks=Object.keys(G).filter(k=>{const t=G[k];if(fl!=='all'&&!t.L.includes(fl))return false;if(fc!=='all'&&t.c!==fc)return false;if(!q)return true;
+  return (t.t+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});
+ const byCat=Object.keys(GC).filter(c=>fc==='all'||c===fc).map(c=>{const kk=ks.filter(k=>G[k].c===c);return kk.length?`<h3 class="cath">${esc(GC[c])} <small>${kk.length}</small></h3><div class="gl">${kk.map(k=>termCard(k,fl)).join('')}</div>`:''}).join('');
+ return `<h2>Grammar dictionary</h2><p class="meaning">Every grammar term used on this site, explained in plain English with English examples, then shown in pointed Hebrew and Aramaic. Filter by topic or by form of Hebrew.</p>
+ <div class="filt"><span class="fl">Form of Hebrew</span><div class="chips2">${['all',...ORDER].map(l=>`<button class="fchip" aria-pressed="${fl===l}" data-tl="${l}">${l==='all'?'All':esc(LNAME[l])}</button>`).join('')}</div></div>
+ <div class="filt"><span class="fl">Topic</span><div class="chips2">${['all',...Object.keys(GC)].map(c=>`<button class="fchip" aria-pressed="${fc===c}" data-tc="${c}">${c==='all'?'All topics':esc(GC[c])}</button>`).join('')}</div></div>
+ <input class="search" id="q" placeholder="Search terms or examples (e.g. participle, מַאי)" value="${esc(st.q||'')}" aria-label="Search terms">
+ <p class="count">${ks.length} term${ks.length===1?'':'s'}${fl!=='all'?' used in '+esc(LNAME[fl]):''}</p>
+ ${byCat||'<p>No terms match. Try clearing the search or a filter.</p>'}`}
 
 /* ---------- panel ---------- */
 function openPanel(html){$('#pbody').innerHTML=html;$('#panel').classList.add('open')}
@@ -143,11 +153,11 @@ function showForm(o){const{pre,st:s2,suf}=parts(o.s);const full=plain(o.s);
  <dl>${o.bin?`<dt>Stem</dt><dd>${esc(o.bin)}</dd>`:''}${o.T?`<dt>Form</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.lbl?`<dt>What</dt><dd>${esc(o.lbl)}</dd>`:''}${o.g?`<dt>English</dt><dd>${esc(o.g)}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
  ${notes.length?`<h3 style="margin:14px 0 4px;font-size:16px">How it’s built</h3><ul style="margin:0;padding-inline-start:20px;font-size:15px">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
  ${sp?'':''}`)}
-function showTerm(k){const t=G[k];if(!t)return;openPanel(`<h2 style="font-size:26px;margin:4px 0 8px">${esc(t.t)}</h2><p>${esc(t.d)}</p><div class="ex" style="background:var(--soft);border-radius:8px;padding:8px 12px">${t.e}</div>${t.h?`<p style="color:var(--mute);font-size:15px">${t.h}</p>`:''}<button class="btn" data-goterm="${k}">All terms</button>`)}
+function showTerm(k){const t=G[k];if(!t)return;const only=L[st.lang]&&t.x&&t.x[st.lang]?st.lang:'all';openPanel(`<div class="gl">${termCard(k,only)}</div><button class="btn" data-goterm="${k}" style="margin-top:10px">Open in the dictionary</button>`)}
 
 /* ---------- main render ---------- */
 function render(){REG=[];document.body.dataset.lang=st.lang;
- $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" role="tab" aria-selected="${st.lang===k}" data-lang="${k}"><span class="he">${esc(L[k].heb)}</span><small>${esc(L[k].name)}</small></button>`).join('')+`<button class="lang" role="tab" aria-selected="${st.lang==='terms'}" data-lang="terms"><span style="display:block;font-family:Alegreya,serif;font-weight:700;font-size:19px;line-height:1.35">Aa · Terms</span><small>English grammar glossary</small></button>`;
+ $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" role="tab" aria-selected="${st.lang===k}" data-lang="${k}"><span class="he">${esc(L[k].heb)}</span><small>${esc(L[k].name)}</small></button>`).join('')+`<button class="lang" role="tab" aria-selected="${st.lang==='terms'}" data-lang="terms"><span style="display:block;font-family:Alegreya,serif;font-weight:700;font-size:19px;line-height:1.35">Aa · Dictionary</span><small>Grammar terms explained</small></button>`;
  const isT=st.lang==='terms';$('#views').style.display=isT?'none':'';$('#tools').style.display=isT?'none':'';
  if(isT){$('#main').innerHTML=vTerms();return}
  const lang=L[st.lang];
@@ -168,7 +178,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.root!==undefined){st.root[st.lang+(st.bin[st.lang]||0)]=d.root;render();return}
  if(d.i!==undefined){document.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');showForm(REG[+d.i]);return}
  if(d.term){showTerm(d.term);return}
- if(d.goterm){st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
+ if(d.tl){st.tl=d.tl;render();return}
+ if(d.tc){st.tc=d.tc;render();return}
+ if(d.goterm){st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
  if(d.say){try{const u=new SpeechSynthesisUtterance(d.say);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(d.copy){try{navigator.clipboard.writeText(d.copy).then(()=>{t.textContent='Copied'},()=>{})}catch(err){}return}
  if(t.id==='px'){$('#panel').classList.remove('open')}});

@@ -3,11 +3,11 @@
 An interactive, fully vocalised (nikud) reference to the verb systems and affixes of four forms of Hebrew, each treated independently:
 
 - **Biblical Hebrew** (Tiberian)
-- **Talmudic Aramaic** (Jewish Babylonian Aramaic of the Babylonian Talmud)
+- **Talmudic Aramaic** (Jewish Babylonian Aramaic of the Babylonian Talmud, pointed according to the Oz Vehadar vocalised Gemara — Ashkenazi yeshiva reading)
 - **Mishnaic Hebrew** (לשון חכמים)
 - **Modern Hebrew**
 
-Each language has: an overview, every binyan conjugated for a strong root (type any regular three-letter root to conjugate it), full tables for each class of weak root, weak roots across every binyan, and tables of prefixes, suffixes, prepositions, conjunctions, determiners and other particles. An English glossary explains every grammar term with English examples.
+Each language has: an overview, every binyan conjugated for a strong root (type any regular three-letter root to conjugate it), full tables for each class of weak root, weak roots across every binyan, and tables of prefixes, suffixes, prepositions, conjunctions, determiners and other particles. A grammar dictionary, filterable by topic and by form of Hebrew, explains every term in plain English with English examples and pointed Hebrew examples (no transliteration).
 
 Tap any form to see it split into prefix, stem and suffix, with its person, meaning and an audio button.
 
