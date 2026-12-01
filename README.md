@@ -3,7 +3,7 @@
 An interactive, fully vocalised (nikud) reference to the verb systems and affixes of four forms of Hebrew, each treated independently:
 
 - **Biblical Hebrew** (Tiberian)
-- **Aramaic** (Biblical Aramaic, with notes on Targum and Talmudic forms)
+- **Talmudic Aramaic** (Jewish Babylonian Aramaic of the Babylonian Talmud)
 - **Mishnaic Hebrew** (לשון חכמים)
 - **Modern Hebrew**
 
@@ -24,7 +24,7 @@ The page is built from `src/`:
 | `src/shell.html` | Page layout and styles |
 | `src/app.js` | Conjugation engine and interface |
 | `src/d_bh.js` | Biblical Hebrew data |
-| `src/d_ba.js` | Aramaic data |
+| `src/d_ba.js` | Talmudic Aramaic data |
 | `src/d_mh.js` | Mishnaic Hebrew data |
 | `src/d_mod.js` | Modern Hebrew data |
 | `src/d_gloss.js` | English grammar glossary |

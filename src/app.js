@@ -42,6 +42,7 @@ function gloss(g,kind,p){if(!g)return'';
   case'wayy':return f(`and ${S} ${g.p}`);
   case'fut':return f(`${S} will ${g.v}`);
   case'imv':return f(cap(g.v)+'!');
+  case'prs':return f(`${S} ${p==='1cs'?'am':sg?'is':'are'} ${g.i}`);
   case'ptc':case'pres':return f(g.i).replace('{self}','oneself');
   case'ptp':return g.n||'';
   case'inf':return p==='a'?f(`${g.i} (emphatic)`):f(`to ${g.v}`).replace('yourself','oneself');
