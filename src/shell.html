@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hebrew Verb Atlas</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141d38">
+<meta name="apple-mobile-web-app-title" content="Verb Atlas">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@600;700&family=Noto+Serif+Hebrew:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -126,6 +134,20 @@ aside#panel{position:sticky;top:76px;align-self:start;border:1px solid var(--lin
 .hp .he{font-size:21px;line-height:1.5}
 .gl2{font-size:14px;color:var(--mute)}
 .note{font-size:15px;color:var(--mute);margin:.5em 0 0}
+.hw{unicode-bidi:isolate;direction:rtl;font-family:"Noto Serif Hebrew","SBL Hebrew","Times New Roman",serif;font-size:1.08em}
+.he .hw{font-size:1em}
+.howto{background:var(--soft);border-radius:10px;padding:10px 14px;margin:6px 0 14px;font-size:15px;color:var(--ink);max-width:none}
+.kp{color:var(--pre);font-weight:700}.ks{color:var(--suf);font-weight:700}
+.kicker{margin:6px 0 0;color:var(--mute);font-size:16px}
+.iblocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:12px 0}
+.iblock{border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.iblock h4,.ncard h4{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--acc);font-family:"Alegreya Sans",sans-serif}
+.iblock p,.ncard p{margin:0;font-size:16px}
+.iblock.spot{background:var(--soft);border-color:transparent}
+.sech{font-size:20px;margin:22px 0 10px}
+.ncards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.ncard{border-inline-start:3px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;padding:10px 14px}
+.use{margin:-2px 0 8px;font-size:14px;color:var(--mute);line-height:1.4}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;margin-bottom:22px}
 .tcard{display:flex;flex-direction:column;gap:4px;text-align:start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);min-height:44px}
 .tcard:hover{border-color:var(--ink)}
@@ -173,12 +195,12 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 <div class="wrap">
 <header>
 <h1>Hebrew &amp; Aramaic verb atlas</h1>
-<p class="sub">Four separate grammars, one chart each: every binyan, every person, regular and weak roots, the little words that attach to the front and back of words, and a grammar dictionary that explains every term with English examples. Tap any form to see how it is built.</p>
+<p class="sub">Four separate grammars, one chart each: every בִּנְיָן, every person, regular and weak roots, the little words that attach to the front and back of words, and a grammar dictionary that explains every term with English examples. Tap any form to see how it is built.</p>
 <div class="langs" role="tablist" id="langs"></div>
 </header>
 <nav class="views" id="views" role="tablist"></nav>
 <div class="tools" id="tools">
-<label><input type="checkbox" id="tNik" checked> Show vowels (nikud)</label>
+<label><input type="checkbox" id="tNik" checked> Show vowels (נִקּוּד)</label>
 <label><input type="checkbox" id="tAff" checked> Colour prefixes &amp; suffixes</label>
 <label><input type="checkbox" id="tGl" checked> English meanings</label>
 <span class="legend"><span><span class="sw" style="background:var(--pre)"></span>prefix</span><span><span class="sw" style="background:var(--suf)"></span>suffix</span></span>
@@ -187,7 +209,7 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 <main id="main"></main>
 <aside id="panel" aria-live="polite"><button class="x" id="px" aria-label="Close">✕</button><div id="pbody"><p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p></div></aside>
 </div>
-<footer>Forms are standard paradigm forms of the kind printed in reference grammars; not every form of every binyan is attested for every root in the ancient texts. Templates in the binyan view are exact for strong (regular) roots; for any root with a guttural or weak letter, use the weak-root pages.</footer>
+<footer>Forms are standard paradigm forms of the kind printed in reference grammars; not every form of every בִּנְיָן is attested for every root in the ancient texts. Templates in the בִּנְיָן view are exact for strong (regular) roots; for any root with a guttural or weak letter, use the weak-root pages.</footer>
 </div>
 <div id="modal" hidden><div class="mbg"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="mx" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <!--DATA-->

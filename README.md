@@ -15,6 +15,10 @@ Tap any form to see it split into prefix, stem and suffix, with its person, mean
 
 Open `index.html` in a browser — it is a single self-contained page. To publish it, enable GitHub Pages for this repository (Settings → Pages → deploy from the `main` branch, root folder).
 
+## Home-screen icon
+
+`icon.svg` is the master logo (a white א with an orange קָמָץ). `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `favicon-32.png` and `manifest.webmanifest` let phones add the site to the home screen as an app when it is served from GitHub Pages.
+
 ## Edit
 
 The page is built from `src/`:
@@ -27,7 +31,8 @@ The page is built from `src/`:
 | `src/d_ba.js` | Talmudic Aramaic data |
 | `src/d_mh.js` | Mishnaic Hebrew data |
 | `src/d_mod.js` | Modern Hebrew data |
-| `src/d_gloss.js` | English grammar glossary |
+| `src/d_gloss.js` | Grammar dictionary (core terms) |
+| `src/d_gloss2.js` | Grammar dictionary (verb patterns, root classes, extra terms) |
 
 After editing, run `python3 build.py` to regenerate `index.html`.
 
