@@ -126,6 +126,29 @@ aside#panel{position:sticky;top:76px;align-self:start;border:1px solid var(--lin
 .hp .he{font-size:21px;line-height:1.5}
 .gl2{font-size:14px;color:var(--mute)}
 .note{font-size:15px;color:var(--mute);margin:.5em 0 0}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;margin-bottom:22px}
+.tcard{display:flex;flex-direction:column;gap:4px;text-align:start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);min-height:44px}
+.tcard:hover{border-color:var(--ink)}
+.tt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tt b{font-family:Alegreya,Georgia,serif;font-size:19px}
+.tt .he{font-size:22px;line-height:1.4;color:var(--acc)}
+.tb{color:var(--mute);font-size:15px;line-height:1.4}
+.tmore{font-size:13px;color:var(--ink);margin-top:2px}
+body[data-lang=terms]{--acc:light-dark(#1d5fc2,#7fb2ff)}
+#modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}
+#modal[hidden]{display:none}
+.mbg{position:absolute;inset:0;background:#0008}
+.mbox{position:relative;background:var(--bg);color:var(--ink);border-radius:16px;width:min(100%,660px);max-height:88vh;overflow:auto;padding:24px 24px 18px;box-shadow:0 24px 70px #0006}
+.mx{position:absolute;top:10px;inset-inline-end:10px;width:44px;height:44px;border:0;border-radius:999px;background:var(--soft);font-size:18px}
+.mhd{padding-inline-end:44px}
+.mhe{display:block;font-size:36px;line-height:1.35;color:var(--acc);text-align:start}
+.mhd h2{font-size:28px;margin:2px 0 8px}
+.mmeta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.used{font-size:13px;color:var(--mute)}
+.brief{font-weight:700;margin:14px 0 4px}
+.mact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:600px){#modal{place-items:end stretch;padding:0}.mbox{border-radius:16px 16px 0 0;max-height:90vh;padding:20px 16px 16px}.mhe{font-size:30px}}
+@media(prefers-reduced-motion:no-preference){.mbox{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
 .filt{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .fl{font-size:14px;color:var(--mute);width:8.5em;flex:none}
 .chips2{display:flex;gap:6px;flex-wrap:wrap;flex:1}
@@ -166,6 +189,7 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 </div>
 <footer>Forms are standard paradigm forms of the kind printed in reference grammars; not every form of every binyan is attested for every root in the ancient texts. Templates in the binyan view are exact for strong (regular) roots; for any root with a guttural or weak letter, use the weak-root pages.</footer>
 </div>
+<div id="modal" hidden><div class="mbg"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="mx" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <!--DATA-->
 </body>
 </html>

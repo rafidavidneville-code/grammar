@@ -120,17 +120,22 @@ function vParts(lang){
 
 const LNAME={bh:'Biblical',ba:'Talmudic Aramaic',mh:'Mishnaic',mod:'Modern'};
 function exHTML(t,only){const ls=only&&only!=='all'?[only]:ORDER;return ls.filter(l=>t.x&&t.x[l]).map(l=>`<div class="hx">${ls.length>1?`<span class="tag">${esc(LNAME[l])}</span>`:''}${t.x[l].map(p=>`<span class="hp"><span class="he">${esc(p[0])}</span> <span class="gl2">${esc(p[1])}</span></span>`).join('')}</div>`).join('')}
-function termCard(k,only){const t=G[k];return `<article id="t-${k}"><div class="th"><h3>${esc(t.t)}</h3><span class="cat">${esc(GC[t.c]||'')}</span></div>
- <p class="def">${esc(t.d)}</p><div class="ex"><b class="lbl">In English</b><ul>${t.en.map(e=>`<li>${e}</li>`).join('')}</ul></div>
- ${exHTML(t,only)?`<div class="hxs"><b class="lbl">In ${only&&only!=='all'?esc(LNAME[only]):'each form of Hebrew'}</b>${exHTML(t,only)}</div>`:''}${t.n?`<p class="note">${esc(t.n)}</p>`:''}</article>`}
+function termDetail(k,only){const t=G[k];const ex=exHTML(t,only);const more=only&&only!=='all'&&t.x&&Object.keys(t.x).length>1;
+ return `<div class="mhd"><div class="he mhe">${esc(t.h)}</div><h2 id="mt">${esc(t.t)}</h2><div class="mmeta"><span class="cat">${esc(GC[t.c]||'')}</span><span class="used">Used in: ${t.L.map(l=>esc(LNAME[l])).join(' · ')}</span></div></div>
+ <p class="brief">${esc(t.b)}</p><p class="def">${esc(t.d)}</p>
+ <div class="ex"><b class="lbl">In English</b><ul>${t.en.map(e=>`<li>${e}</li>`).join('')}</ul></div>
+ ${ex?`<div class="hxs"><b class="lbl">In ${only&&only!=='all'?esc(LNAME[only]):'each form of Hebrew'}</b>${ex}</div>`:''}
+ ${t.n?`<p class="note">${esc(t.n)}</p>`:''}
+ <div class="mact">${more?`<button class="btn" data-term="${k}" data-only="all">Examples from every form</button>`:''}${st.lang!=='terms'?`<button class="btn" data-goterm="${k}">Open the dictionary</button>`:''}</div>`}
+function termItem(k){const t=G[k];return `<button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${esc(t.t)}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${esc(t.b)}</span><span class="tmore">More detail →</span></button>`}
 function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'all';
  const ks=Object.keys(G).filter(k=>{const t=G[k];if(fl!=='all'&&!t.L.includes(fl))return false;if(fc!=='all'&&t.c!==fc)return false;if(!q)return true;
-  return (t.t+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});
- const byCat=Object.keys(GC).filter(c=>fc==='all'||c===fc).map(c=>{const kk=ks.filter(k=>G[k].c===c);return kk.length?`<h3 class="cath">${esc(GC[c])} <small>${kk.length}</small></h3><div class="gl">${kk.map(k=>termCard(k,fl)).join('')}</div>`:''}).join('');
- return `<h2>Grammar dictionary</h2><p class="meaning">Every grammar term used on this site, explained in plain English with English examples, then shown in pointed Hebrew and Aramaic. Filter by topic or by form of Hebrew.</p>
+  return (t.t+' '+t.h+' '+t.b+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});
+ const byCat=Object.keys(GC).filter(c=>fc==='all'||c===fc).map(c=>{const kk=ks.filter(k=>G[k].c===c);return kk.length?`<h3 class="cath">${esc(GC[c])} <small>${kk.length}</small></h3><div class="tgrid">${kk.map(k=>termItem(k)).join('')}</div>`:''}).join('');
+ return `<h2>Grammar dictionary</h2><p class="meaning">Every grammar term used on this site, with its Hebrew name and a one-line meaning. Tap a term for the full explanation, English examples and pointed Hebrew and Aramaic examples.</p>
  <div class="filt"><span class="fl">Form of Hebrew</span><div class="chips2">${['all',...ORDER].map(l=>`<button class="fchip" aria-pressed="${fl===l}" data-tl="${l}">${l==='all'?'All':esc(LNAME[l])}</button>`).join('')}</div></div>
  <div class="filt"><span class="fl">Topic</span><div class="chips2">${['all',...Object.keys(GC)].map(c=>`<button class="fchip" aria-pressed="${fc===c}" data-tc="${c}">${c==='all'?'All topics':esc(GC[c])}</button>`).join('')}</div></div>
- <input class="search" id="q" placeholder="Search terms or examples (e.g. participle, מַאי)" value="${esc(st.q||'')}" aria-label="Search terms">
+ <input class="search" id="q" placeholder="Search in English or Hebrew (e.g. participle, בֵּינוֹנִי, מַאי)" value="${esc(st.q||'')}" aria-label="Search terms">
  <p class="count">${ks.length} term${ks.length===1?'':'s'}${fl!=='all'?' used in '+esc(LNAME[fl]):''}</p>
  ${byCat||'<p>No terms match. Try clearing the search or a filter.</p>'}`}
 
@@ -153,7 +158,12 @@ function showForm(o){const{pre,st:s2,suf}=parts(o.s);const full=plain(o.s);
  <dl>${o.bin?`<dt>Stem</dt><dd>${esc(o.bin)}</dd>`:''}${o.T?`<dt>Form</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.lbl?`<dt>What</dt><dd>${esc(o.lbl)}</dd>`:''}${o.g?`<dt>English</dt><dd>${esc(o.g)}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
  ${notes.length?`<h3 style="margin:14px 0 4px;font-size:16px">How it’s built</h3><ul style="margin:0;padding-inline-start:20px;font-size:15px">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
  ${sp?'':''}`)}
-function showTerm(k){const t=G[k];if(!t)return;const only=L[st.lang]&&t.x&&t.x[st.lang]?st.lang:'all';openPanel(`<div class="gl">${termCard(k,only)}</div><button class="btn" data-goterm="${k}" style="margin-top:10px">Open in the dictionary</button>`)}
+let lastFocus=null;
+function closeModal(){const m=$('#modal');if(m.hidden)return;m.hidden=true;document.body.style.overflow='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
+function showTerm(k,only){const t=G[k];if(!t)return;
+ if(!only)only=st.lang==='terms'?(st.tl||'all'):(t.x&&t.x[st.lang]?st.lang:'all');
+ const m=$('#modal');if(m.hidden)lastFocus=document.activeElement;
+ $('#mbody').innerHTML=termDetail(k,only);m.hidden=false;document.body.style.overflow='hidden';$('#mbody').scrollTop=0;$('.mbox').scrollTop=0;$('#mx').focus()}
 
 /* ---------- main render ---------- */
 function render(){REG=[];document.body.dataset.lang=st.lang;
@@ -168,7 +178,8 @@ function setHash(){const h=st.lang==='terms'?'terms':st.lang+'-'+st.view;if(loca
 function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'){st.lang='terms';return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&VIEWS.some(v=>v[0]===b))st.view=b}
 fromHash();
 
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
+ if(t.id==='mx'){closeModal();return}const d=t.dataset;
  if(d.lang){st.lang=d.lang;$('#pbody').innerHTML=`<p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p>`;$('#panel').classList.remove('open');render();setHash();return}
  if(d.view){st.view=d.view;render();setHash();return}
  if(d.bin){st.bin[st.lang]=+d.bin;render();return}
@@ -177,10 +188,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.go){st.view=d.go;render();setHash();return}
  if(d.root!==undefined){st.root[st.lang+(st.bin[st.lang]||0)]=d.root;render();return}
  if(d.i!==undefined){document.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');showForm(REG[+d.i]);return}
- if(d.term){showTerm(d.term);return}
+ if(d.term){showTerm(d.term,d.only);return}
  if(d.tl){st.tl=d.tl;render();return}
  if(d.tc){st.tc=d.tc;render();return}
- if(d.goterm){st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
+ if(d.goterm){closeModal();st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
  if(d.say){try{const u=new SpeechSynthesisUtterance(d.say);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(d.copy){try{navigator.clipboard.writeText(d.copy).then(()=>{t.textContent='Copied'},()=>{})}catch(err){}return}
  if(t.id==='px'){$('#panel').classList.remove('open')}});
@@ -190,6 +201,8 @@ document.addEventListener('input',e=>{
  if(e.target.id==='tNik'){st.nik=e.target.checked;save();render()}
  if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
+ if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 addEventListener('hashchange',()=>{fromHash();render()});
 render();
 window.__engine={fill,parseRoot,parts,plain};
