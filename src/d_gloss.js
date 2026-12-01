@@ -200,7 +200,7 @@ energic:{t:'Extra נ before object endings',h:'נוּן אֶנֶרְגִּית',
 /* ---------- sounds & spelling ---------- */
 nikud:{t:'Vowel points',h:'נִקּוּד',b:'The vowel signs added to Hebrew letters.',c:'sounds',L:['bh','ba','mh','mod'],d:'Dots and dashes added above, below and inside letters to show vowels and pronunciation. Biblical texts are fully pointed; the Talmud, Mishnah and everyday Modern Hebrew are usually printed without them.',
  en:['Imagine English written as “wrt” with small marks to show <b>write</b>, <b>wrote</b> or <b>writ</b>.'],
- x:{bh:[['כָּתַב · כְּתֹב · כֹּתֵב','wrote · write! · writing — same letters']],ba:[['כתב','unpointed: could be כְּתַב, כְּתוֹב or כְּתָב']],mh:[['כותב','plene spelling helps without nikud']],mod:[['כתבתי','I wrote (unpointed)']]}},
+ x:{bh:[['כָּתַב · כְּתֹב · כֹּתֵב','wrote · write! · writing — same letters']],ba:[['כתב','unpointed: could be כְּתַב, כְּתוֹב or כְּתָב']],mh:[['כותב','full spelling helps without nikud']],mod:[['כתבתי','I wrote (unpointed)']]}},
 vowelnames:{t:'Vowel names',h:'שְׁמוֹת הַתְּנוּעוֹת',b:'The Hebrew names of the vowel signs.',c:'sounds',L:['bh','ba','mh','mod'],d:'The vowel signs have Hebrew names used throughout grammar: פַּתָּח ◌ַ and קָמָץ ◌ָ (a-sounds), סֶגּוֹל ◌ֶ and צֵירֵי ◌ֵ (e-sounds), חִירִיק ◌ִ (i), חוֹלָם ◌ֹ / וֹ (o), קֻבּוּץ ◌ֻ and שׁוּרוּק וּ (u), and שְׁוָא ◌ְ.',
  en:['Like naming English vowels “long a”, “short e”.'],
  x:{bh:[['קָטַל','קָמָץ then פַּתָּח'],['יִקְטֹל','חִירִיק then חוֹלָם']],ba:[['כְּתַב','שְׁוָא then פַּתָּח']],mh:[['כּוֹתֵב','חוֹלָם then צֵירֵי']],mod:[['סֻפַּר','קֻבּוּץ then פַּתָּח']]}},

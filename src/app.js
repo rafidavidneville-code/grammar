@@ -55,7 +55,9 @@ const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},nik:true,aff:true,gl:tru
 try{Object.assign(st,JSON.parse(localStorage.getItem('hva')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('hva',JSON.stringify({nik:st.nik,aff:st.aff,gl:st.gl}))}catch(e){}};
 let REG=[];
-const VIEWS=[['about','Overview'],['verbs','Verb patterns'],['weak','Irregular roots'],['derived','Irregular roots in every pattern'],['parts','Prefixes, suffixes & small words']];
+const VIEWS=[['about','Overview','Overview'],['verbs','Verb patterns','Patterns'],['weak','Irregular roots','Irregular'],['parts','Prefixes & particles','Particles']];
+const SHORT={bh:'Biblical',ba:'Talmudic',mh:'Mishnaic',mod:'Modern'};
+const seg=v=>`<div class="seg" role="tablist" aria-label="Irregular roots view"><button role="tab" aria-selected="${v==='weak'}" data-view="weak">By class</button><button role="tab" aria-selected="${v==='derived'}" data-view="derived">Across all patterns</button></div>`;
 
 /* ---------- rendering helpers ---------- */
 function fmt(s){if(s==='-'||!s)return'<span class="dash">—</span>';const{pre,st:s2,suf}=parts(s);
@@ -112,7 +114,7 @@ function vVerbs(lang){
 
 function vWeak(lang){
  const wi=st.weak[st.lang]||0,w=lang.weak[wi];
- return howto('A <b>weak root</b> has a letter that drops out, merges or turns into a vowel, so its forms look irregular. Each class has its own full table in the simple pattern ('+esc(lang.weakBin)+'), so you can compare it line by line with the regular verb.')+
+ return seg('weak')+howto('A <b>weak root</b> has a letter that drops out, merges or turns into a vowel, so its forms look irregular. Each class has its own full table in the simple pattern ('+esc(lang.weakBin)+'), so you can compare it line by line with the regular verb.')+
  `<div class="chips" role="tablist">${lang.weak.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===wi}" data-weak="${i}"><span class="he">${esc(x.heb)}</span><small>${bidi(esc(x.name))}</small></button>`).join('')}</div>
  <div class="head"><div><h2>${bidi(esc(w.name))}</h2><p class="kicker">${esc(lang.weakBin)} · root <span class="he" style="font-size:20px;color:var(--ink)">${esc(w.root)}</span> “${esc(w.gl.v)}” · ${term(w.gt||'weak','About this class')}</p></div><div class="he big">${esc(w.heb)}</div></div>
  ${infoBlocks([['What’s irregular',w.desc],['How to recognise it',w.spot,'spot']])}
@@ -120,7 +122,7 @@ function vWeak(lang){
  ${notesCards(w.notes)}`}
 
 function vDerived(lang){const d=lang.derived;
- return `<h2>Weak roots in every verb pattern</h2>`+howto('<b>Why this table:</b> the “Irregular roots” page shows each weak class only in the simple pattern. This grid gives the three forms you meet first in every other pattern, so you can recognise a weak verb whichever בִּנְיָן it is in. Tap any form for details.')+`<p class="meaning">${bidi(d.intro)}</p>
+ return seg('derived')+`<h2>Irregular roots across all patterns</h2>`+howto('<b>Why this table:</b> “By class” shows each weak class only in the simple pattern. This grid gives the three forms you meet first in every other pattern, so you can recognise a weak verb whichever בִּנְיָן it is in. Tap any form for details.')+`<p class="meaning">${bidi(d.intro)}</p>
  <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
  ${d.rows.map(r=>`<tr><th style="text-align:start">${bidi(esc(r[0]))}<br><small class="he" style="font-weight:400">${esc(r[1])}</small></th>${r[2].map((c,ci)=>{if(!c)return`<td class="reg">regular</td>`;const fs=c.split(' ');return `<td>${fs.map((s,k)=>formBtn(s,{bin:d.cols[ci]+' · '+r[0],T:d.labels[k],p:d.lp[k],kind:''})).join('')}</td>`}).join('')}</tr>`).join('')}
  </tbody></table></div><p style="color:var(--mute);font-size:15px">Each cell, top to bottom: ${esc(d.labels.join(' · '))}. “regular” means the root behaves like the regular verb in that pattern.</p>`}
@@ -144,9 +146,9 @@ function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'al
   return (t.t+' '+t.h+' '+t.b+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});
  const byCat=Object.keys(GC).filter(c=>fc==='all'||c===fc).map(c=>{const kk=ks.filter(k=>G[k].c===c);return kk.length?`<h3 class="cath">${esc(GC[c])} <small>${kk.length}</small></h3><div class="tgrid">${kk.map(k=>termItem(k)).join('')}</div>`:''}).join('');
  return `<h2>Grammar dictionary</h2><p class="meaning">Every grammar term used on this site, with its Hebrew name and a one-line meaning. Tap a term for the full explanation, English examples and pointed Hebrew and Aramaic examples.</p>
- <div class="filt"><span class="fl">Form of Hebrew</span><div class="chips2">${['all',...ORDER].map(l=>`<button class="fchip" aria-pressed="${fl===l}" data-tl="${l}">${l==='all'?'All':esc(LNAME[l])}</button>`).join('')}</div></div>
- <div class="filt"><span class="fl">Topic</span><div class="chips2">${['all',...Object.keys(GC)].map(c=>`<button class="fchip" aria-pressed="${fc===c}" data-tc="${c}">${c==='all'?'All topics':esc(GC[c])}</button>`).join('')}</div></div>
- <input class="search" id="q" placeholder="Search in English or Hebrew (e.g. participle, בֵּינוֹנִי, מַאי)" value="${esc(st.q||'')}" aria-label="Search terms">
+ <div class="dfilt"><input class="search" id="q" type="search" placeholder="Search in English or Hebrew" value="${esc(st.q||'')}" aria-label="Search terms">
+ <label class="sel"><span>Form</span><select id="selTl">${['all',...ORDER].map(l=>`<option value="${l}"${fl===l?' selected':''}>${l==='all'?'All forms':esc(LNAME[l])}</option>`).join('')}</select></label>
+ <label class="sel"><span>Topic</span><select id="selTc">${['all',...Object.keys(GC)].map(c=>`<option value="${c}"${fc===c?' selected':''}>${c==='all'?'All topics':esc(GC[c])}</option>`).join('')}</select></label></div>
  <p class="count">${ks.length} term${ks.length===1?'':'s'}${fl!=='all'?' used in '+esc(LNAME[fl]):''}</p>
  ${byCat||'<p>No terms match. Try clearing the search or a filter.</p>'}`}
 
@@ -178,19 +180,19 @@ function showTerm(k,only){const t=G[k];if(!t)return;
  $('#mbody').innerHTML=termDetail(k,only);m.hidden=false;document.body.style.overflow='hidden';$('#mbody').scrollTop=0;$('.mbox').scrollTop=0;$('#mx').focus()}
 
 /* ---------- main render ---------- */
-function render(){REG=[];document.body.dataset.lang=st.lang;
- $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" role="tab" aria-selected="${st.lang===k}" data-lang="${k}"><span class="he">${esc(L[k].heb)}</span><small>${esc(L[k].name)}</small></button>`).join('')+`<button class="lang" role="tab" aria-selected="${st.lang==='terms'}" data-lang="terms"><span style="display:block;font-family:Alegreya,serif;font-weight:700;font-size:19px;line-height:1.35">Aa · Dictionary</span><small>Grammar terms explained</small></button>`;
- const isT=st.lang==='terms';$('#views').style.display=isT?'none':'';$('#tools').style.display=isT?'none':'';
- if(isT){$('#main').innerHTML=vTerms();return}
+function render(){REG=[];document.body.dataset.lang=st.lang;const isT=st.lang==='terms';
+ $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" aria-pressed="${st.lang===k}" data-lang="${k}" title="${esc(L[k].name)} · ${esc(L[k].heb)}"><span class="dot"></span>${esc(SHORT[k])}</button>`).join('');
+ $('#dictb').setAttribute('aria-pressed',isT);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
+ if(isT){$('#views').innerHTML='';$('#main').innerHTML=vTerms();return}
  const lang=L[st.lang];
- $('#views').innerHTML=VIEWS.map(([k,n])=>`<button role="tab" aria-selected="${st.view===k}" data-view="${k}">${esc(n)}</button>`).join('');
+ $('#views').innerHTML=`<span class="vlang he">${esc(lang.heb)}</span>`+VIEWS.map(([k,n,sh])=>`<button role="tab" aria-selected="${st.view===k||(k==='weak'&&st.view==='derived')}" data-view="${k}"><span class="lf">${esc(n)}</span><span class="ls">${esc(sh)}</span></button>`).join('');
  $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,derived:vDerived,parts:vParts}[st.view]||vVerbs)(lang);
  $('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl}
 function setHash(){const h=st.lang==='terms'?'terms':st.lang+'-'+st.view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
-function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'){st.lang='terms';return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&VIEWS.some(v=>v[0]===b))st.view=b}
+function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'){st.lang='terms';return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
 fromHash();
 
-document.addEventListener('click',e=>{if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
+document.addEventListener('click',e=>{const dp=$('#disp');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
  if(t.id==='mx'){closeModal();return}const d=t.dataset;
  if(d.lang){st.lang=d.lang;$('#pbody').innerHTML=`<p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p>`;$('#panel').classList.remove('open');render();setHash();return}
  if(d.view){st.view=d.view;render();setHash();return}
@@ -213,8 +215,9 @@ document.addEventListener('input',e=>{
  if(e.target.id==='tNik'){st.nik=e.target.checked;save();render()}
  if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+document.addEventListener('change',e=>{if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
 addEventListener('hashchange',()=>{fromHash();render()});
 render();
 window.__engine={fill,parseRoot,parts,plain};
