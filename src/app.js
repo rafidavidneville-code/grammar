@@ -50,12 +50,57 @@ function gloss(g,kind,p){if(!g)return'';
   case'inf':return p==='a'?f(`${g.i} (emphatic)`):f(`to ${g.v}`).replace('yourself','oneself');
  }return''}
 
+/* ---------- engine II: roots, irregular comparison, English forms ---------- */
+const RT=window.ROOTS||{};
+const NFC=x=>plain(x).normalize('NFC');
+const baseL=c=>UNSOF[c]||c;
+function letters(s){const out=[];for(const c of s){if(isL(c))out.push({c,m:''});else if(/[֑-ׇ]/.test(c)&&out.length)out[out.length-1].m+=c;else out.push({c,m:'',raw:true})}return out}
+/* turn a pointed paradigm form into a template with 1 2 3 in place of the paradigm root letters */
+function toTpl(form,proot){if(!form||form==='-')return form;
+ let pre='',stem=form,suf='';const p=stem.indexOf('+');if(p>-1){pre=stem.slice(0,p);stem=stem.slice(p+1)}const q=stem.indexOf('|');if(q>-1){suf=stem.slice(q);stem=stem.slice(0,q)}
+ const P=letters(pre).filter(x=>!x.raw),S=letters(stem);const W=[...P,...S.filter(x=>!x.raw)];
+ let out=pre?pre+'+':'',k=0,g=P.length;
+ for(const x of S){if(x.raw){out+=x.c;continue}
+  let idx=-1;for(let j=k;j<proot.length;j++)if(baseL(x.c)===proot[j]){idx=j;break}
+  if(idx>-1){k=idx+1;const hasD=x.m.includes(DAG);const m=x.m.replace(DAG,'').replace(/[ׁׂ]/g,'');
+   const pv=W[g-1],pp=W[g-2];const lene=g===0||(!!pv&&pv.m.includes(SHVA)&&g-1!==0&&!pv.m.includes(DAG)&&!!pp&&!pp.m.includes(SHVA)&&g-2<P.length);
+   let d='';if(hasD)d=(BGD.includes(baseL(x.c))&&lene)?'~':DAG;else if(!BGD.includes(baseL(x.c))&&lene)d='~';
+   out+=(idx+1)+d+m}else out+=x.c+x.m;
+  g++}
+ return out+suf}
+const aVar=t=>t.replace(/2(~?)(וֹ|ֹ)/g,'2$1ַ');
+const AV=['impf','wayy','imv','fut'];
+function strongForms(lang,b,root,v){const f={};const simple=b===lang.binyanim[0];
+ for(const k in b.t)f[k]=b.t[k].split(' ').map(t=>fill(v==='a'&&simple&&AV.includes(k)?aVar(t):t,root)).join(' ');return f}
+const rootOf=e=>parseRoot(e.rp||e.r);
+const paradigm=(lang,like)=>lang.weak.find(w=>strip(w.root)===strip(like));
+/* forms of a dictionary root in one pattern: {k:'f1 f2…'} or {pp:'a b c'} */
+function rootForms(lang,e,bk){const b=lang.binyanim.find(x=>x.gt===bk);if(!b)return null;
+ if(e.pp&&e.pp[bk])return{pp:e.pp[bk]};
+ if(e.like&&b===lang.binyanim[0]){const w=paradigm(lang,e.like);if(!w)return null;
+  if(strip(w.root)===strip(e.r))return Object.assign({},w.t);
+  const pr=parseRoot(w.root).map(l=>l[0]),r=rootOf(e),f={};
+  for(const k in w.t)f[k]=w.t[k].split(' ').map(x=>x==='-'?x:fill(toTpl(x,pr),r)).join(' ');return f}
+ return strongForms(lang,b,rootOf(e),e.v)}
+/* the regular pattern applied blindly — used to spot irregular forms */
+function naiveForms(lang,rootStr,v){return strongForms(lang,lang.binyanim[0],parseRoot(rootStr),v)}
+
+/* English verb forms for a meaning such as “write”, “be written”, “go out” */
+const IRR={be:['was','been'],write:['wrote','written'],keep:['kept','kept'],sit:['sat','sat'],teach:['taught','taught'],meet:['met','met'],wear:['wore','worn'],get:['got','got'],tell:['told','told'],speak:['spoke','spoken'],bring:['brought','brought'],pay:['paid','paid'],repay:['repaid','repaid'],grow:['grew','grown'],break:['broke','broken'],steal:['stole','stolen'],make:['made','made'],give:['gave','given'],take:['took','taken'],go:['went','gone'],come:['came','come'],see:['saw','seen'],do:['did','done'],say:['said','said'],know:['knew','known'],build:['built','built'],buy:['bought','bought'],read:['read','read'],eat:['ate','eaten'],stand:['stood','stood'],fall:['fell','fallen'],hear:['heard','heard'],find:['found','found'],rise:['rose','risen'],arise:['arose','arisen'],put:['put','put'],sing:['sang','sung'],throw:['threw','thrown'],hold:['held','held'],leave:['left','left'],send:['sent','sent'],run:['ran','run'],lead:['led','led'],set:['set','set'],sell:['sold','sold'],bite:['bit','bitten'],feed:['fed','fed'],shut:['shut','shut'],show:['showed','shown'],understand:['understood','understood'],let:['let','let'],cut:['cut','cut']};
+const DBL=['sit','get','put','run','set','shut','cut','let','stop','plan','hit','begin','forget','win'];
+function engVerb(w){const ir=IRR[w];let p,n,i;
+ if(ir){p=ir[0];n=ir[1]}else{p=/e$/.test(w)?w+'d':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ied':DBL.includes(w)?w+w.slice(-1)+'ed':w+'ed';n=p}
+ i=w==='be'?'being':/ie$/.test(w)?w.slice(0,-2)+'ying':/[^e]e$/.test(w)?w.slice(0,-1)+'ing':DBL.includes(w)?w+w.slice(-1)+'ing':w+'ing';return{p,n,i}}
+function engl(m){if(!m)return null;m=m.split(/[;,]/)[0].trim();
+ if(/^be /.test(m)){const r=m.slice(3);return{v:m,p:'{was} '+r,i:'being '+r,n:r}}
+ const [w,...rest]=m.split(' ');const R=rest.length?' '+rest.join(' '):'';const e=engVerb(w);return{v:m,p:e.p+R,i:e.i+R,n:e.n+R}}
+
 /* ---------- state ---------- */
-const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},nik:true,aff:true,gl:true,sel:null};
+const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},rsel:{},psec:{},nik:true,aff:true,gl:true,sel:null};
 try{Object.assign(st,JSON.parse(localStorage.getItem('hva')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('hva',JSON.stringify({nik:st.nik,aff:st.aff,gl:st.gl}))}catch(e){}};
 let REG=[];
-const VIEWS=[['about','Overview','Overview'],['verbs','Verb patterns','Patterns'],['weak','Irregular roots','Irregular'],['parts','Prefixes & particles','Particles']];
+const VIEWS=[['about','Overview','Overview'],['verbs','Verb patterns','Patterns'],['weak','Irregular roots','Irregular'],['parts','Prefixes & particles','Particles'],['roots','Roots','Roots']];
 const SHORT={bh:'Biblical',ba:'Talmudic',mh:'Mishnaic',mod:'Modern'};
 const seg=v=>`<div class="seg" role="tablist" aria-label="Irregular roots view"><button role="tab" aria-selected="${v==='weak'}" data-view="weak">By class</button><button role="tab" aria-selected="${v==='derived'}" data-view="derived">Across all patterns</button></div>`;
 
@@ -63,15 +108,9 @@ const seg=v=>`<div class="seg" role="tablist" aria-label="Irregular roots view">
 function fmt(s){if(s==='-'||!s)return'<span class="dash">—</span>';const{pre,st:s2,suf}=parts(s);
  const n=x=>st.nik?x:strip(x);
  return `${pre?`<span class="pre">${esc(n(pre))}</span>`:''}${esc(n(s2))}${suf?`<span class="suf">${esc(n(suf))}</span>`:''}`}
-function formBtn(s,meta){if(s==='-'||!s)return'<span class="dash">—</span>';REG.push(Object.assign({s},meta));return `<button class="f${st.aff?' aff':''}" data-i="${REG.length-1}">${fmt(s)}</button>`}
+function formBtn(s,meta,cls){if(s==='-'||!s)return'<span class="dash">—</span>';REG.push(Object.assign({s},meta));return `<button class="f${st.aff?' aff':''}${cls?' '+cls:''}" data-i="${REG.length-1}">${fmt(s)}</button>`}
 const term=(k,txt)=>G[k]?`<button class="term" data-term="${k}">${esc(txt||G[k].t)}</button>`:esc(txt||k);
 
-function tenseCards(lang,forms,meta,gl){
- return '<div class="grid">'+lang.tenses.filter(T=>forms[T.k]).map(T=>{
-  const ps=(lang.persons[T.k]||'').split(' ');const fs=forms[T.k].split(' ');
-  const rows=ps.map((p,i)=>{const s=fs[i];if(s===undefined)return'';const g=st.gl?gloss(gl,T.kind,p):'';
-   return `<tr><td class="p">${esc(PL[p]||p)}<span class="he">${esc(lang.pron[p]||'')}</span></td><td>${formBtn(s,Object.assign({p,T:T.n,kind:T.kind,g},meta))}</td>${st.gl?`<td class="g">${esc(g)}</td>`:''}</tr>`}).join('');
-  return `<div class="card"><h3>${term(T.term,T.n)}<small>${esc(T.sub||'')}</small></h3>${T.use?`<p class="use">${bidi(esc(T.use))}</p>`:''}<table><tbody>${rows}</tbody></table></div>`}).join('')+'</div>'}
 
 function detectWeak(r,lang){const w=[];if(r.length<3)return['Enter three root letters.'];
  const b=r.map(x=>x[0]);const gut='אהחע';
@@ -100,42 +139,12 @@ const codeBadge=c=>c?`<button class="code" data-term="stemcodes" title="${esc((S
 const codeLine=c=>c&&SC[c]?`<p class="codeline">Scholarly code ${codeBadge(c)} — from ${esc(SC[c][0])}. ${bidi(esc(SC[c][1]))} <button class="term" data-term="stemcodes">How the codes work</button></p>`:'';
 function howto(t){return `<p class="howto">${bidi(t)}</p>`}
 function infoBlocks(items){return `<div class="iblocks">${items.filter(x=>x[1]).map(([h,b,cls])=>`<div class="iblock ${cls||''}"><h4>${h}</h4><p>${bidi(b)}</p></div>`).join('')}</div>`}
-function vVerbs(lang){
- const bi=st.bin[st.lang]||0,b=lang.binyanim[bi];const key=st.lang+bi;
- const rootStr=st.root[key]||b.root;const root=parseRoot(rootStr);const isDef=rootStr===b.root;
- const warn=detectWeak(root);const forms={};for(const k in b.t)forms[k]=b.t[k].split(' ').map(t=>fill(t,root)).join(' ');
- return howto('Choose a verb pattern (בִּנְיָן). Each card below is one tense or form, with a row for each person. <span class="kp">Prefix</span> and <span class="ks">suffix</span> are coloured; “—” means the form doesn’t exist. Tap any form to see how it’s built.')+
- `<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
- <div class="head"><div><h2>${esc(b.name)}</h2><p class="kicker">${bidi(esc(b.short))} · ${term(b.gt||'binyan','About this pattern')}</p></div><div class="he big">${esc(b.heb)}</div></div>
- ${codeLine(b.code)}
- ${infoBlocks([['What it does',b.meaning],['How to recognise it',b.spot,'spot']])}
- <div class="rootbox"><label for="rootIn">Root:</label><input id="rootIn" value="${esc(rootStr)}" maxlength="8" aria-label="Root letters" autocomplete="off">
- ${lang.presets.map(r=>`<button class="btn he" data-root="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn" data-root="${esc(b.root)}">Reset</button>
- <span style="color:var(--mute);font-size:15px">${isDef?`Example root <span class="he">${esc(b.root)}</span> “${esc(b.gl.v.replace(/^be /,''))}”`:'Your root — English meanings hidden'}</span></div>
- ${warn.length&&!isDef?`<p class="warn">Careful: ${bidi(esc(warn.join('; ')))}. This chart shows the regular pattern only — see <button class="term" data-go="weak">Irregular roots</button>.</p>`:''}
- ${tenseCards(lang,forms,{bin:b.heb+(b.code?' · '+b.code:'')},isDef?b.gl:null)}
- ${notesCards(b.notes)}`}
-
-function vWeak(lang){
- const wi=st.weak[st.lang]||0,w=lang.weak[wi];
- return seg('weak')+howto('A <b>weak root</b> has a letter that drops out, merges or turns into a vowel, so its forms look irregular. Each class has its own full table in the simple pattern ('+esc(lang.weakBin)+'), so you can compare it line by line with the regular verb.')+
- `<div class="chips" role="tablist">${lang.weak.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===wi}" data-weak="${i}"><span class="he">${esc(x.heb)}</span><small>${bidi(esc(x.name))}</small></button>`).join('')}</div>
- <div class="head"><div><h2>${bidi(esc(w.name))}</h2><p class="kicker">${esc(lang.weakBin)} · root <span class="he" style="font-size:20px;color:var(--ink)">${esc(w.root)}</span> “${esc(w.gl.v)}” · ${term(w.gt||'weak','About this class')}</p></div><div class="he big">${esc(w.heb)}</div></div>
- ${infoBlocks([['What’s irregular',w.desc],['How to recognise it',w.spot,'spot']])}
- ${tenseCards(lang,w.t,{bin:lang.weakBin+' · '+w.name},w.gl)}
- ${notesCards(w.notes)}`}
-
 function vDerived(lang){const d=lang.derived;
  return seg('derived')+`<h2>Irregular roots across all patterns</h2>`+howto('<b>Why this table:</b> “By class” shows each weak class only in the simple pattern. This grid gives the three forms you meet first in every other pattern, so you can recognise a weak verb whichever בִּנְיָן it is in. Tap any form for details.')+`<p class="meaning">${bidi(d.intro)}</p>
  <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>{const bb=lang.binyanim.find(x=>x.heb===c);return `<th><span class="he" style="font-size:18px">${esc(c)}</span>${bb&&bb.code?' '+codeBadge(bb.code):''}</th>`}).join('')}</tr></thead><tbody>
  ${d.rows.map(r=>`<tr><th style="text-align:start">${bidi(esc(r[0]))}<br><small class="he" style="font-weight:400">${esc(r[1])}</small></th>${r[2].map((c,ci)=>{if(!c)return`<td class="reg">regular</td>`;const fs=c.split(' ');return `<td>${fs.map((s,k)=>formBtn(s,{bin:d.cols[ci]+' · '+r[0],T:d.labels[k],p:d.lp[k],kind:''})).join('')}</td>`}).join('')}</tr>`).join('')}
  </tbody></table></div><p style="color:var(--mute);font-size:15px">Each cell, top to bottom: ${esc(d.labels.join(' · '))}. “regular” means the root behaves like the regular verb in that pattern.</p>`}
 
-function vParts(lang){
- return howto('The small words and endings that attach to the front and back of words. Learning to spot them lets you peel a word down to its stem — and many are among the most common words in the texts. Tap a dotted heading for its full explanation.')+lang.particles.map(sec=>`<section class="blk"><h2 style="font-size:24px;margin-bottom:6px">${sec.term?term(sec.term,sec.title):esc(sec.title)}</h2>${sec.intro?`<p>${bidi(sec.intro)}</p>`:''}
- <div class="scroll"><table class="ptab stack"><thead><tr><th>Form</th><th>What it is</th><th>English</th></tr></thead><tbody>${sec.rows.map(r=>`<tr><td class="h">${formBtn(r[0],{T:sec.title,p:'',lbl:r[1],g:r[2],kind:'part'})}</td><td class="l">${bidi(esc(r[1]))}</td><td>${bidi(esc(r[2]))}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}
-
-const LNAME={bh:'Biblical',ba:'Talmudic Aramaic',mh:'Mishnaic',mod:'Modern'};
 function exHTML(t,only){const ls=only&&only!=='all'?[only]:ORDER;return ls.filter(l=>t.x&&t.x[l]).map(l=>`<div class="hx">${ls.length>1?`<span class="tag">${esc(LNAME[l])}</span>`:''}${t.x[l].map(p=>`<span class="hp"><span class="he">${esc(p[0])}</span> <span class="gl2">${bidi(esc(p[1]))}</span></span>`).join('')}</div>`).join('')}
 function termDetail(k,only){const t=G[k];const ex=exHTML(t,only);const more=only&&only!=='all'&&t.x&&Object.keys(t.x).length>1;
  return `<div class="mhd"><div class="he mhe">${esc(t.h)}</div><h2 id="mt">${bidi(esc(t.t))}</h2><div class="mmeta"><span class="cat">${esc(GC[t.c]||'')}</span><span class="used">Used in: ${t.L.map(l=>esc(LNAME[l])).join(' · ')}</span></div></div>
@@ -156,6 +165,159 @@ function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'al
  <p class="count">${ks.length} term${ks.length===1?'':'s'}${fl!=='all'?' used in '+esc(LNAME[fl]):''}</p>
  ${byCat||'<p>No terms match. Try clearing the search or a filter.</p>'}`}
 
+const NOFORM={imvP:'No command form: this pattern is passive, and you cannot order someone to “be …-ed”. Where a command is needed, the future / imperfect is used instead.',imv:'No command form is used for this verb.',inf:'This pattern has no infinitive in use.',def:'Not used in this pattern.'};
+function tenseCards(lang,forms,meta,gl,opt){opt=opt||{};
+ return '<div class="grid">'+lang.tenses.filter(T=>forms[T.k]||T.k==='imv'||T.k==='inf').map(T=>{
+  if(!forms[T.k])return `<div class="card nof"><h3>${term(T.term,T.n)}<small>${esc(T.sub||'')}</small></h3><p class="use">${bidi(esc(T.k==='imv'?(meta.pas?NOFORM.imvP:NOFORM.imv):(NOFORM[T.k]||NOFORM.def)))}</p></div>`;
+  const ps=(lang.persons[T.k]||'').split(' ');const fs=forms[T.k].split(' ');const cf=opt.cmp&&opt.cmp[T.k]?opt.cmp[T.k].split(' '):null;
+  const rows=ps.map((p,i)=>{const s=fs[i];if(s===undefined)return'';const g=st.gl?gloss(gl,T.kind,p):'';
+   const irr=!!(cf&&cf[i]&&s!=='-'&&cf[i]!=='-'&&NFC(cf[i])!==NFC(s));const hl=opt.hl&&opt.hl.k===T.k&&opt.hl.p===p;
+   return `<tr${hl?' class="hlr"':''}><td class="p">${esc(PL[p]||p)}<span class="he">${esc(lang.pron[p]||'')}</span></td><td>${formBtn(s,Object.assign({p,T:T.n,kind:T.kind,g},meta,irr?{reg:cf[i]}:{}),irr?'irr':'')}</td>${st.gl?`<td class="g">${esc(g)}</td>`:''}</tr>`}).join('');
+  return `<div class="card"><h3>${term(T.term,T.n)}<small>${esc(T.sub||'')}</small></h3>${T.use?`<p class="use">${bidi(esc(T.use))}</p>`:''}<table><tbody>${rows}</tbody></table></div>`}).join('')+'</div>'}
+const subSeg=(key,items,cur)=>`<div class="seg sub" role="tablist">${items.map(([v,n])=>`<button role="tab" aria-selected="${v===cur}" data-sub="${key}:${v}">${esc(n)}</button>`).join('')}</div>`;
+const irrKey=()=>`<p class="irrkey"><span class="irrdemo">Highlighted</span> forms differ from the regular pattern. Tap one to see what the regular pattern would have given.</p>`;
+function anatomy(lang,forms,rootStr){let ex=null,T0=null,p0=null;
+ for(const pass of [1,2])for(const T of lang.tenses){if(ex)break;const f=forms[T.k];if(!f)continue;const ps=lang.persons[T.k].split(' '),fs=f.split(' ');
+  for(let i=0;i<fs.length;i++){const x=fs[i];if(x!=='-'&&(pass===1?x.includes('+')&&x.includes('|'):x.includes('+')||x.includes('|'))){ex=x;T0=T;p0=ps[i];break}}}
+ const pr=ex?parts(ex):null;
+ return `<details class="anat"${st.anatOpen?' open':''}><summary>How to read these tables</summary><div class="anat-in">
+ ${ex?`<div class="anat-ex"><div class="bd">${pr.pre?`<span class="pre"><b>${esc(pr.pre)}</b><small>prefix · who</small></span>`:''}<span><b>${esc(pr.st)}</b><small>stem · root ${esc(strip(rootStr))} + this pattern</small></span>${pr.suf?`<span class="suf"><b>${esc(pr.suf)}</b><small>suffix · number / gender</small></span>`:''}</div><p class="anat-cap">${esc(T0.n)}, ${esc(PLONG[p0]||p0)}: <span class="he">${esc(plain(ex))}</span></p></div>`:''}
+ <ol>
+ <li><b>Each card is one tense or form.</b> Its name (dotted underline) opens a full explanation; the grey line under it says when it is used.</li>
+ <li><b>Each row is one person.</b> The left column names it — “2nd m. pl.” means “you”, speaking to several men — with the Hebrew pronoun under it. The right column gives the English.</li>
+ <li><b>The root never changes.</b> The same root letters (${bidi(esc(strip(rootStr)))}) are in every cell. What changes is the vowels, which mark the pattern, and the prefixes and suffixes, which mark the person.</li>
+ <li><b>The colours do the work.</b> A <span class="kp">prefix</span> mostly tells you who in the future / imperfect; a <span class="ks">suffix</span> tells you who in the past, and number and gender elsewhere.</li>
+ <li><b>“—”</b> means the form is not used. On the irregular pages, <span class="irrdemo">highlighted</span> forms are the ones that break the regular pattern.</li>
+ <li><b>To read a verb in a text:</b> find the root letters → recognise the pattern from the prefix and vowels → read the person from the prefix or suffix.</li></ol></div></details>`}
+function diffList(lang,forms,cmp,gl,meta){let total=0;
+ const cards=lang.tenses.filter(T=>forms[T.k]&&cmp[T.k]).map(T=>{const ps=lang.persons[T.k].split(' '),fs=forms[T.k].split(' '),cf=cmp[T.k].split(' ');let n=0;
+  const rows=ps.map((p,i)=>{const s=fs[i],c=cf[i];if(!s||s==='-'||!c||c==='-'||NFC(s)===NFC(c))return'';n++;
+   return `<tr><td class="p">${esc(PL[p]||p)}</td><td><span class="regf he">${esc(plain(c))}</span></td><td class="arr">→</td><td>${formBtn(s,Object.assign({p,T:T.n,kind:T.kind,g:st.gl?gloss(gl,T.kind,p):'',reg:c},meta),'irr')}</td></tr>`}).join('');
+  total+=n;return `<div class="card"><h3>${term(T.term,T.n)}<small>${n?n+' of '+ps.length+' differ':'all regular'}</small></h3>${n?`<table class="dl"><thead><tr><th></th><th>Regular pattern</th><th></th><th>Actual</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="use">Every form here follows the regular pattern.</p>'}</div>`}).join('');
+ return howto(`<b>What’s different:</b> each row shows what the regular pattern would produce from these root letters (crossed out) and the real form. ${total} forms differ.`)+`<div class="grid">${cards}</div>`}
+
+/* ---------- views ---------- */
+function vVerbs(lang){
+ const bi=st.bin[st.lang]||0,b=lang.binyanim[bi];const key=st.lang+bi;const sub=st.vsub||'tables';
+ const rootStr=st.root[key]||b.root;const root=parseRoot(rootStr);const isDef=rootStr===b.root;
+ const warn=detectWeak(root);const forms={};for(const k in b.t)forms[k]=b.t[k].split(' ').map(t=>fill(t,root)).join(' ');
+ const head=`<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
+ <div class="head"><div><h2>${esc(b.name)}</h2><p class="kicker">${bidi(esc(b.short))} · ${codeBadge(b.code)} · ${term(b.gt||'binyan','About this pattern')}</p></div><div class="he big">${esc(b.heb)}</div></div>
+ ${subSeg('vsub',[['tables','Tables'],['about','How it works']],sub)}`;
+ if(sub==='about')return howto('How this pattern is built and what it means. Switch to “Tables” to see every form.')+head+codeLine(b.code)+infoBlocks([['What it does',b.meaning],['How to recognise it',b.spot,'spot']])+notesCards(b.notes);
+ return howto('Choose a verb pattern (בִּנְיָן). “Tables” shows every form; “How it works” explains the pattern. Tap any form to see how it is built.')+head+
+ `<div class="rootbox"><label for="rootIn">Root:</label><input id="rootIn" value="${esc(rootStr)}" maxlength="8" aria-label="Root letters" autocomplete="off">
+ ${lang.presets.map(r=>`<button class="btn he" data-root="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn" data-root="${esc(b.root)}">Reset</button>
+ <span style="color:var(--mute);font-size:15px">${isDef?`Example root <span class="he">${esc(b.root)}</span> “${esc(b.gl.v.replace(/^be /,''))}”`:'Your root — English meanings hidden'}</span></div>
+ ${warn.length&&!isDef?`<p class="warn">Careful: ${bidi(esc(warn.join('; ')))}. This chart shows the regular pattern only — see <button class="term" data-go="weak">Irregular roots</button>.</p>`:''}
+ ${anatomy(lang,forms,rootStr)}
+ ${tenseCards(lang,forms,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},isDef?b.gl:null)}`}
+
+function vWeak(lang){
+ const wi=st.weak[st.lang]||0,w=lang.weak[wi];const sub=st.wsub||'table';const cmp=naiveForms(lang,w.root);
+ const top=seg('weak')+howto('A <b>weak root</b> has a letter that drops out, merges or turns into a vowel, so some of its forms break the regular pattern. Pick a class: “Table” shows all its forms with the irregular ones highlighted, “What’s different” lists only those, and “Notes” explains why.')+
+ `<div class="chips" role="tablist">${lang.weak.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===wi}" data-weak="${i}"><span class="he">${esc(x.heb)}</span><small>${bidi(esc(x.name))}</small></button>`).join('')}</div>
+ <div class="head"><div><h2>${bidi(esc(w.name))}</h2><p class="kicker">${esc(lang.weakBin)} · root <span class="he" style="font-size:20px;color:var(--ink)">${esc(w.root)}</span> “${esc(w.gl.v)}” · ${term(w.gt||'weak','About this class')}</p></div><div class="he big">${esc(w.heb)}</div></div>
+ ${subSeg('wsub',[['table','Table'],['diff','What’s different'],['notes','Notes']],sub)}`;
+ const meta={bin:lang.weakBin+' · '+w.name};
+ if(sub==='notes')return top+infoBlocks([['What’s irregular',w.desc],['How to recognise it',w.spot,'spot']])+notesCards(w.notes);
+ if(sub==='diff')return top+diffList(lang,w.t,cmp,w.gl,meta);
+ return top+infoBlocks([['What’s irregular',w.desc],['How to recognise it',w.spot,'spot']])+irrKey()+tenseCards(lang,w.t,meta,w.gl,{cmp})}
+
+function vParts(lang){const i=Math.min(st.psec[st.lang]||0,lang.particles.length-1);const sec=lang.particles[i];
+ return howto('The small words and endings that attach to the front and back of words. Pick a group; learning to spot these lets you peel a word down to its stem.')+
+ `<div class="chips pchips" role="tablist">${lang.particles.map((x,j)=>`<button class="chip pch" role="tab" aria-selected="${j===i}" data-psec="${j}">${bidi(esc(x.title))}</button>`).join('')}</div>
+ <section class="blk"><h2 style="font-size:24px;margin-bottom:6px">${sec.term?term(sec.term,sec.title):esc(sec.title)}</h2>${sec.intro?`<p>${bidi(sec.intro)}</p>`:''}
+ <div class="scroll"><table class="ptab stack"><thead><tr><th>Form</th><th>What it is</th><th>English</th></tr></thead><tbody>${sec.rows.map(r=>`<tr><td class="h">${formBtn(r[0],{T:sec.title,p:'',lbl:r[1],g:r[2],kind:'part'})}</td><td class="l">${bidi(esc(r[1]))}</td><td>${bidi(esc(r[2]))}</td></tr>`).join('')}</tbody></table></div></section>`}
+
+/* ---------- root dictionary ---------- */
+const clsName=(lang,e)=>{const w=e.like&&paradigm(lang,e.like);return w?w.name:'regular'};
+function vRoots(lang){const list=RT[st.lang]||[];const sel=st.rsel[st.lang];
+ if(sel){const e=list.find(x=>x.r===sel);if(e)return rootPage(lang,e)}
+ const q=(st.rq||'').trim().toLowerCase(),fc=st.rcls||'all';
+ const classes=[['all','All roots'],['strong','Regular roots'],...lang.weak.filter(w=>list.some(e=>e.like&&strip(e.like)===strip(w.root))).map(w=>[strip(w.root),w.name])];
+ const items=list.filter(e=>(fc==='all'||(fc==='strong'?!e.like:!!e.like&&strip(e.like)===fc))&&(!q||e.r.includes(strip(q))||Object.values(e.m).join(' ').toLowerCase().includes(q))).sort((a,b)=>a.r.localeCompare(b.r,'he'));
+ return howto('Every root here is written without vowels, the way roots are listed. Tap a root to see it conjugated in every pattern it uses, the words built from it, and to practise it with flashcards.')+
+ `<div class="dfilt"><input class="search" id="rq" type="search" placeholder="Search a root or an English meaning" value="${esc(st.rq||'')}" aria-label="Search roots">
+ <label class="sel"><span>Type</span><select id="selRc">${classes.map(([v,n])=>`<option value="${esc(v)}"${fc===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+ <p class="count">${items.length} of ${list.length} roots</p>
+ <div class="rgrid">${items.map(e=>`<button class="rcard" data-root-open="${esc(e.r)}"><span class="he rr">${esc(e.r)}</span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(clsName(lang,e)))}</span></button>`).join('')||'<p>No roots match.</p>'}</div>`}
+function rootPage(lang,e){const keys=Object.keys(e.m).filter(k=>lang.binyanim.some(b=>b.gt===k));const bk=st.rbin&&keys.includes(st.rbin)?st.rbin:keys[0];
+ const b=lang.binyanim.find(x=>x.gt===bk);const f=rootForms(lang,e,bk);const w=e.like?paradigm(lang,e.like):null;
+ const nForms=ORDER.filter(l=>(RT[l]||[]).some(x=>x.r===e.r)).length;
+ let body;
+ if(f&&f.pp){const d=lang.derived;body=`<div class="card" style="max-width:520px"><h3>Main forms<small>irregular in this pattern</small></h3><p class="use">${bidi(`Roots of this class change shape in ${b.heb}. Here are its first forms; the full pattern follows the class row in Irregular roots → Across all patterns.`)}</p><table><tbody>${f.pp.split(' ').map((s,i)=>`<tr><td class="p">${esc(d.labels[i])}</td><td>${formBtn(s,{bin:b.heb,T:d.labels[i],p:d.lp[i],kind:''})}</td></tr>`).join('')}</tbody></table></div>`}
+ else if(f){const cmp=e.like&&b===lang.binyanim[0]?naiveForms(lang,e.rp||e.r,e.v):null;body=(cmp?irrKey():'')+tenseCards(lang,f,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},engl(e.m[bk]),{cmp})}
+ else body='<p>No table available.</p>';
+ return `<button class="back" data-root-open="">← All roots</button>
+ <div class="rhead"><div><span class="he rbig">${esc(e.r)}</span><p class="kicker">${e.like?`Irregular · ${bidi(esc(w?w.name:''))} · conjugates like <span class="he">${esc(strip(e.like))}</span> · ${term(w&&w.gt||'weak','About this class')}`:`Regular root · ${term('strong','What “regular” means')}`}</p></div>
+ <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms of Hebrew</button>`:''}</div></div>
+ <div class="rcols"><div><h3 class="sech">Meanings</h3><ul class="mlist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<li><button class="mbtn" data-rbin="${k}"${k===bk?' aria-current="true"':''}><span class="he">${esc(bb.heb)}</span> ${codeBadge(bb.code)}</button> ${esc(e.m[k])}</li>`}).join('')}</ul></div>
+ <div><h3 class="sech">Words from this root</h3><div class="wlist">${(e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')||'<p class="use">None listed yet.</p>'}</div></div></div>
+ <h3 class="sech">Conjugation in <span class="he">${esc(b.heb)}</span> — “${esc(e.m[bk])}”</h3>
+ <div class="seg" role="tablist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<button role="tab" aria-selected="${k===bk}" data-rbin="${k}"><span class="he" style="font-size:18px">${esc(bb.heb)}</span></button>`}).join('')}</div>
+ ${body}`}
+
+/* ---------- flashcards: spaced repetition ---------- */
+const SRS_KEY='hva-srs';
+const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',newPerDay:15}};
+ try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;Object.assign(o.set,x.set||{})}}catch(e){}return o})();
+const saveSrs=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
+const TCAT={perf:'past',past:'past',wayy:'narrative',impf:'future',fut:'future',ptc:'present',pres:'present',prs:'present',imv:'imperative',inf:'infinitive',ptp:'participle'};
+const TCN={past:'Past / perfect',future:'Future / imperfect',present:'Present / participle',imperative:'Imperative',infinitive:'Infinitive',narrative:'Biblical narrative past',participle:'Passive participle'};
+let cardCache={k:'',list:[]},cur=null;
+function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function allCards(){const S=srs.set,key=JSON.stringify(S);if(cardCache.k===key)return cardCache.list;const out=[];
+ for(const lk of S.forms){const lang=L[lk];if(!lang)continue;for(const e of RT[lk]||[]){if(S.root&&e.r!==S.root)continue;
+  for(const bk of Object.keys(e.m)){const b=lang.binyanim.find(x=>x.gt===bk);if(!b||(S.scope==='simple'&&b!==lang.binyanim[0]))continue;
+   const f=rootForms(lang,e,bk);if(!f||f.pp)continue;
+   for(const T of lang.tenses){if(!f[T.k]||!S.tk.includes(TCAT[T.k]))continue;const ps=lang.persons[T.k].split(' '),fs=f[T.k].split(' ');
+    ps.forEach((p,i)=>{if(fs[i]&&fs[i]!=='-')out.push({id:`${lk}|${e.r}|${bk}|${T.k}|${p}`,lk,e,bk,T,p,s:fs[i]})})}}}}
+ out.sort((a,b)=>fnv(a.id)-fnv(b.id));cardCache={k:key,list:out};return out}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function queue(){if(srs.day!==today()){srs.day=today();srs.newDone=0;srs.extra=0;saveSrs()}const now=Date.now(),learn=[],due=[],fresh=[];
+ for(const c of allCards()){const s=srs.cards[c.id];if(!s)fresh.push(c);else if(s.due<=now)(s.step!=null?learn:due).push(c)}
+ const by=(a,b)=>srs.cards[a.id].due-srs.cards[b.id].due;learn.sort(by);due.sort(by);
+ return{learn,due,fresh:fresh.slice(0,Math.max(0,srs.set.newPerDay+(srs.extra||0)-srs.newDone))}}
+const MIN=6e4,DAY=864e5;
+function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,ivl:0,reps:0,lapses:0,step:0};
+ if(s.step!=null){if(r===1){s.step=0;s.due=now+MIN}else if(r===2)s.due=now+(s.step===0?6:10)*MIN;
+  else if(r===3){if(s.step===0){s.step=1;s.due=now+10*MIN}else{s.step=null;s.ivl=Math.max(1,s.ivl||1);s.reps++;s.due=now+s.ivl*DAY}}
+  else{s.step=null;s.ivl=Math.max(4,s.ivl||0);s.reps++;s.due=now+s.ivl*DAY}}
+ else if(r===1){s.lapses++;s.ease=Math.max(1.3,s.ease-.2);s.ivl=Math.max(1,Math.round(s.ivl*.5));s.step=0;s.due=now+10*MIN}
+ else{if(r===2){s.ease=Math.max(1.3,s.ease-.15);s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*1.2))}else if(r===3)s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease));else{s.ease+=.15;s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease*1.3))}s.reps++;s.due=now+s.ivl*DAY}
+ return s}
+const ivlTxt=ms=>ms<36e5?Math.max(1,Math.round(ms/MIN))+' min':ms<DAY?Math.round(ms/36e5)+' h':ms<30*DAY?Math.round(ms/DAY)+' d':(ms/(30*DAY)).toFixed(1)+' mo';
+function pickCard(){const q=queue();const c=q.learn[0]||q.due[0]||q.fresh[0]||null;cur=c?{c,shown:false,typed:''}:null}
+const unify=x=>strip(plain(x)).replace(/[ךםןףץ]/g,c=>UNSOF[c]).replace(/[^א-ת]/g,'');
+function cardHTML(){const{c,shown}=cur;const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk),g=engl(c.e.m[c.bk]);const prompt=gloss(g,c.T.kind,c.p)||c.e.m[c.bk];
+ const front=`<div class="fcmeta"><span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)} · root <span class="he">${esc(c.e.r)}</span> · <span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}</div>
+ <p class="fcq">How do you say <b>“${esc(prompt)}”</b>?</p><p class="fcg">${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}</p>`;
+ if(!shown)return `<div class="fc">${front}<input id="fcin" class="fcin" dir="rtl" lang="he" placeholder="Type it — optional" value="${esc(cur.typed)}" autocomplete="off" aria-label="Your answer"><div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">Enter or Space shows the answer · 1 2 3 4 rate it</p></div>`;
+ const ok=cur.typed?unify(cur.typed)===unify(c.s):null;const s0=srs.cards[c.id];
+ const rates=[[1,'Again'],[2,'Hard'],[3,'Good'],[4,'Easy']].map(([r,n])=>`<button class="rate r${r}" data-rate="${r}"><b>${n}</b><small>${ivlTxt(sched(s0,r).due-Date.now())}</small></button>`).join('');
+ return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${ok===null?'':`<p class="chk ${ok?'ok':'no'}">${ok?'✓ Your letters match':'✗ You typed'} <span class="he">${esc(cur.typed)}</span></p>`}</div>
+ <div class="rates">${rates}</div></div>
+ <h3 class="sech">The whole table — <span class="he">${esc(c.e.r)}</span> in <span class="he">${esc(b.heb)}</span></h3>
+ ${tenseCards(lang,rootForms(lang,c.e,c.bk),{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},g,{hl:{k:c.T.k,p:c.p},cmp:c.e.like&&b===lang.binyanim[0]?naiveForms(lang,c.e.rp||c.e.r,c.e.v):null})}
+ <h3 class="sech">Words from this root</h3><div class="wlist">${(c.e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')}</div>`}
+function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const q=queue(),S=srs.set,all=allCards();
+ const roots=[...new Set(ORDER.flatMap(l=>(RT[l]||[]).map(e=>e.r)))].sort((a,b)=>a.localeCompare(b,'he'));
+ let body;
+ if(cur)body=cardHTML();
+ else{const now=Date.now();let next=Infinity;for(const c of all){const s=srs.cards[c.id];if(s&&s.due>now)next=Math.min(next,s.due)}
+  body=`<div class="fc done"><h3>${all.length?'All done for now':'This deck is empty'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+'You can add more new cards, or change the deck below.':'Choose at least one form of Hebrew and one verb form in the deck settings.'}</p>${all.length?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}</div>`}
+ return `<h2>Flashcards</h2>`+howto('Spaced repetition, as in Anki. Each card asks for one verb form; say or type it, show the answer, then rate yourself. Cards you find hard come back within minutes; ones you know are spaced out over days, then weeks. Progress is saved in this browser.')+
+ `<div class="counts"><span class="cn new">${q.fresh.length} new</span><span class="cn lrn">${q.learn.length} learning</span><span class="cn due">${q.due.length} due</span><span class="cn tot">${all.length} cards in deck</span></div>
+ ${body}
+ <details class="deckset"${st.deckOpen||!all.length?' open':''}><summary>Deck settings${S.root?` — root <span class="he">${esc(S.root)}</span>`:''}</summary><div class="dsin">
+ <fieldset><legend>Forms of Hebrew</legend>${ORDER.map(l=>`<label><input type="checkbox" data-sf="${l}"${S.forms.includes(l)?' checked':''}> ${esc(L[l].name)}</label>`).join('')}</fieldset>
+ <fieldset><legend>Verb forms</legend>${Object.keys(TCN).map(t=>`<label><input type="checkbox" data-stk="${t}"${S.tk.includes(t)?' checked':''}> ${esc(TCN[t])}</label>`).join('')}</fieldset>
+ <fieldset><legend>Scope</legend><label class="sel"><span>Patterns</span><select id="selScope"><option value="all"${S.scope==='all'?' selected':''}>All patterns</option><option value="simple"${S.scope==='simple'?' selected':''}>Simple pattern only</option></select></label>
+ <label class="sel"><span>Root</span><select id="selRoot"><option value="">All roots</option>${roots.map(r=>`<option value="${esc(r)}"${S.root===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>
+ <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
+ <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`}
+
 /* ---------- panel ---------- */
 function openPanel(html){$('#pbody').innerHTML=html;$('#panel').classList.add('open')}
 const PFX={1:{'א':'person prefix: 1st sg. “I”','ת':'person prefix: “you”, or “she”','י':'person prefix: “he / they”','נ':'person prefix: “we” (in Talmudic Aramaic also “he / they”)','ל':'person prefix: “he / they” (Talmudic Aramaic)'}};
@@ -173,10 +335,11 @@ function showForm(o){const{pre,st:s2,suf}=parts(o.s);const full=plain(o.s);
  openPanel(`<div class="big he">${esc(st.nik?full:strip(full))}</div>
  <div class="row">${sp?`<button class="btn" data-say="${esc(full)}">▶ Hear it</button>`:''}<button class="btn" data-copy="${esc(full)}">Copy</button></div>
  ${(pre||suf)?`<div class="bd">${bd.join('')}</div>`:''}
- <dl>${o.bin?`<dt>Pattern</dt><dd>${bidi(esc(o.bin))}</dd>`:''}${o.T?`<dt>Form</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.lbl?`<dt>What</dt><dd>${bidi(esc(o.lbl))}</dd>`:''}${o.g?`<dt>English</dt><dd>${bidi(esc(o.g))}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
+ <dl>${o.bin?`<dt>Pattern</dt><dd>${bidi(esc(o.bin))}</dd>`:''}${o.T?`<dt>Form</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.reg?`<dt>Regular pattern</dt><dd>would give <span class="he regf">${esc(plain(o.reg))}</span> — this form breaks the pattern</dd>`:''}${o.lbl?`<dt>What</dt><dd>${bidi(esc(o.lbl))}</dd>`:''}${o.g?`<dt>English</dt><dd>${bidi(esc(o.g))}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
  ${notes.length?`<h3 style="margin:14px 0 4px;font-size:16px">How it’s built</h3><ul style="margin:0;padding-inline-start:20px;font-size:15px">${notes.map(n=>`<li>${bidi(esc(n))}</li>`).join('')}</ul>`:''}
  ${sp?'':''}`)}
 let lastFocus=null;
+function resetPanel(){$('#pbody').innerHTML=`<p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p>`;$('#panel').classList.remove('open')}
 function closeModal(){const m=$('#modal');if(m.hidden)return;m.hidden=true;document.body.style.overflow='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
 function showTerm(k,only){const t=G[k];if(!t)return;
  if(!only)only=st.lang==='terms'?(st.tl||'all'):(t.x&&t.x[st.lang]?st.lang:'all');
@@ -184,29 +347,39 @@ function showTerm(k,only){const t=G[k];if(!t)return;
  $('#mbody').innerHTML=termDetail(k,only);m.hidden=false;document.body.style.overflow='hidden';$('#mbody').scrollTop=0;$('.mbox').scrollTop=0;$('#mx').focus()}
 
 /* ---------- main render ---------- */
-function render(){REG=[];document.body.dataset.lang=st.lang;const isT=st.lang==='terms';
+function render(){REG=[];document.body.dataset.lang=st.lang;const isT=st.lang==='terms',isC=st.lang==='cards';
  $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" aria-pressed="${st.lang===k}" data-lang="${k}" title="${esc(L[k].name)} · ${esc(L[k].heb)}"><span class="dot"></span>${esc(SHORT[k])}</button>`).join('');
- $('#dictb').setAttribute('aria-pressed',isT);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
- if(isT){$('#views').innerHTML='';$('#main').innerHTML=vTerms();return}
+ $('#dictb').setAttribute('aria-pressed',isT);$('#cardsb').setAttribute('aria-pressed',isC);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
+ if(isT||isC){$('#views').innerHTML='';$('#main').innerHTML=isT?vTerms():vCards();$('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl;return}
  const lang=L[st.lang];
  $('#views').innerHTML=`<span class="vlang he">${esc(lang.heb)}</span>`+VIEWS.map(([k,n,sh])=>`<button role="tab" aria-selected="${st.view===k||(k==='weak'&&st.view==='derived')}" data-view="${k}"><span class="lf">${esc(n)}</span><span class="ls">${esc(sh)}</span></button>`).join('');
- $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,derived:vDerived,parts:vParts}[st.view]||vVerbs)(lang);
+ $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,derived:vDerived,parts:vParts,roots:vRoots}[st.view]||vVerbs)(lang);
  $('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl}
-function setHash(){const h=st.lang==='terms'?'terms':st.lang+'-'+st.view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
-function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'){st.lang='terms';return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
+function setHash(){const h=st.lang==='terms'||st.lang==='cards'?st.lang:st.lang+'-'+st.view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
+function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'||h==='cards'){st.lang=h;return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
 fromHash();
 
 document.addEventListener('click',e=>{const dp=$('#disp');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
  if(t.id==='mx'){closeModal();return}const d=t.dataset;
- if(d.lang){st.lang=d.lang;$('#pbody').innerHTML=`<p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p>`;$('#panel').classList.remove('open');render();setHash();return}
- if(d.view){st.view=d.view;render();setHash();return}
- if(d.bin){st.bin[st.lang]=+d.bin;render();return}
+ if(d.lang){st.resetAsk=false;st.lang=d.lang;resetPanel();render();setHash();return}
+ if(d.view){resetPanel();st.view=d.view;render();setHash();return}
+ if(d.bin){resetPanel();st.bin[st.lang]=+d.bin;render();return}
  if(d.gobin){st.bin[st.lang]=+d.gobin;st.view='verbs';render();setHash();scrollTo(0,0);return}
- if(d.weak){st.weak[st.lang]=+d.weak;render();return}
+ if(d.weak){resetPanel();st.weak[st.lang]=+d.weak;render();return}
  if(d.go){st.view=d.go;render();setHash();return}
  if(d.root!==undefined){st.root[st.lang+(st.bin[st.lang]||0)]=d.root;render();return}
  if(d.i!==undefined){document.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');showForm(REG[+d.i]);return}
  if(d.term){showTerm(d.term,d.only);return}
+ if(d.sub){const[k,v]=d.sub.split(':');st[k]=v;render();return}
+ if(d.psec!==undefined){st.psec[st.lang]=+d.psec;render();return}
+ if(d.rootOpen!==undefined){resetPanel();st.rsel[st.lang]=d.rootOpen||null;st.rbin=null;render();scrollTo(0,0);return}
+ if(d.rbin){st.rbin=d.rbin;render();return}
+ if(d.practise){resetPanel();const e=(RT[st.lang]||[]).find(x=>x.r===st.rsel[st.lang]);if(!e)return;srs.set.root=e.r;srs.set.forms=d.practise==='all'?ORDER.filter(l=>(RT[l]||[]).some(x=>x.r===e.r)):[st.lang];saveSrs();cur=null;st.lang='cards';render();setHash();scrollTo(0,0);return}
+ if(d.rate){resetPanel();const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+d.rate);saveSrs();pickCard();render();scrollTo(0,0);return}
+ if(d.more){srs.extra=(srs.extra||0)+10;saveSrs();cur=null;render();return}
+ if(d.sayForm){try{const u=new SpeechSynthesisUtterance(d.sayForm);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
+ if(t.id==='fcshow'){cur.typed=($('#fcin')||{}).value||'';cur.shown=true;render();return}
+ if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
  if(d.tc){st.tc=d.tc;render();return}
  if(d.goterm){closeModal();st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
@@ -215,13 +388,26 @@ document.addEventListener('click',e=>{const dp=$('#disp');if(dp.open&&!e.target.
  if(t.id==='px'){$('#panel').classList.remove('open')}});
 document.addEventListener('input',e=>{
  if(e.target.id==='rootIn'){const v=e.target.value;if(parseRoot(v).length===3){st.root[st.lang+(st.bin[st.lang]||0)]=v;const pos=e.target.selectionStart;render();const i=$('#rootIn');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}}
+ if(e.target.id==='rq'){st.rq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#rq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}
+ if(e.target.id==='fcin'&&cur){cur.typed=e.target.value}
  if(e.target.id==='q'){st.q=e.target.value;const pos=e.target.selectionStart;render();const i=$('#q');i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}
  if(e.target.id==='tNik'){st.nik=e.target.checked;save();render()}
  if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
+document.addEventListener('keydown',e=>{
+ if(st.lang==='cards'&&cur&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const inInput=e.target.id==='fcin',other=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!inInput;
+  if(!cur.shown&&!other&&(e.key==='Enter'||(e.key===' '&&!inInput))){e.preventDefault();cur.typed=($('#fcin')||{}).value||cur.typed;cur.shown=true;render();return}
+  if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();const id=cur.c.id;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+e.key);saveSrs();pickCard();render();return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
-document.addEventListener('change',e=>{if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
+document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
+ if(tg.id==='selRc'){st.rcls=tg.value;render();return}
+ if(tg.dataset.sf){S.forms=ORDER.filter(l=>l===tg.dataset.sf?tg.checked:S.forms.includes(l));saveSrs();cur=null;render();return}
+ if(tg.dataset.stk){const k=tg.dataset.stk;S.tk=tg.checked?[...new Set([...S.tk,k])]:S.tk.filter(x=>x!==k);saveSrs();cur=null;render();return}
+ if(tg.id==='selScope'){S.scope=tg.value;saveSrs();cur=null;render();return}
+ if(tg.id==='selRoot'){S.root=tg.value;saveSrs();cur=null;render();return}
+ if(tg.id==='newPer'){S.newPerDay=Math.max(0,Math.min(500,+tg.value||0));saveSrs();cur=null;render();return}
+if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
+document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
 addEventListener('hashchange',()=>{fromHash();render()});
 render();
 window.__engine={fill,parseRoot,parts,plain};
