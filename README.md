@@ -1,0 +1,40 @@
+# Hebrew & Aramaic Verb Atlas
+
+An interactive, fully vocalised (nikud) reference to the verb systems and affixes of four forms of Hebrew, each treated independently:
+
+- **Biblical Hebrew** (Tiberian)
+- **Aramaic** (Biblical Aramaic, with notes on Targum and Talmudic forms)
+- **Mishnaic Hebrew** (לשון חכמים)
+- **Modern Hebrew**
+
+Each language has: an overview, every binyan conjugated for a strong root (type any regular three-letter root to conjugate it), full tables for each class of weak root, weak roots across every binyan, and tables of prefixes, suffixes, prepositions, conjunctions, determiners and other particles. An English glossary explains every grammar term with English examples.
+
+Tap any form to see it split into prefix, stem and suffix, with its person, meaning and an audio button.
+
+## Use
+
+Open `index.html` in a browser — it is a single self-contained page. To publish it, enable GitHub Pages for this repository (Settings → Pages → deploy from the `main` branch, root folder).
+
+## Edit
+
+The page is built from `src/`:
+
+| File | Contents |
+|---|---|
+| `src/shell.html` | Page layout and styles |
+| `src/app.js` | Conjugation engine and interface |
+| `src/d_bh.js` | Biblical Hebrew data |
+| `src/d_ba.js` | Aramaic data |
+| `src/d_mh.js` | Mishnaic Hebrew data |
+| `src/d_mod.js` | Modern Hebrew data |
+| `src/d_gloss.js` | English grammar glossary |
+
+After editing, run `python3 build.py` to regenerate `index.html`.
+
+### Template notation (strong-verb tables)
+
+`1 2 3` stand for the root letters; `~` after a root letter adds dagesh lene if it is בגדכפת; `+` ends a prefix and `|` begins a suffix (used for colouring).
+
+## Caveats
+
+Forms are standard paradigm forms as printed in reference grammars; not every form of every binyan is attested for every root in the ancient texts. The strong-verb templates are exact only for regular roots.

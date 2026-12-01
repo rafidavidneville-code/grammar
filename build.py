@@ -1,0 +1,6 @@
+"""Rebuild index.html from the files in src/."""
+import os
+d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'src')
+s=open(os.path.join(d,'shell.html'),encoding='utf-8').read()
+js=''.join('<script>\n'+open(os.path.join(d,f),encoding='utf-8').read()+'\n</script>\n' for f in ['d_gloss.js','d_bh.js','d_ba.js','d_mh.js','d_mod.js','app.js'])
+open(os.path.join(os.path.dirname(d),'index.html'),'w',encoding='utf-8').write(s.replace('<!--DATA-->',js))

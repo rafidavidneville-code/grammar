@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hebrew Verb Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@600;700&family=Noto+Serif+Hebrew:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient grammar teacher — exact, calm, scholarly but friendly
+   IDEA: the fold-out paradigm chart at the back of a printed grammar
+   PICTURE: the live paradigm table itself, coloured prefixes and suffixes
+   COLOUR and TYPE: white paper, black ink, one ink colour per language; Alegreya + Noto Serif Hebrew
+   LAYOUT: modest title, language tabs, then the chart; detail panel on the side (bottom sheet on phones) */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#ececec);--mute:light-dark(#5f5f5f,#a9a9a9);
+ --line:light-dark(#e3e1dc,#2e2e2e);--soft:light-dark(#f5f4f1,#1c1c1c);
+ --pre:light-dark(#c2401c,#ff8a5c);--suf:light-dark(#1d5fc2,#7fb2ff);
+ --acc:#7a1f2b;--accInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-lang=bh]{--acc:light-dark(#7a1f2b,#e07a86)}
+body[data-lang=ba]{--acc:light-dark(#8a5a00,#e0b050)}
+body[data-lang=mh]{--acc:light-dark(#0b6b61,#4fc7b8)}
+body[data-lang=mod]{--acc:light-dark(#4b2a86,#b79bf0)}
+body[data-lang=terms]{--acc:light-dark(#222,#ddd)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+.he{font-family:"Noto Serif Hebrew","SBL Hebrew","Times New Roman",serif;direction:rtl;unicode-bidi:isolate}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,14px)}
+header{padding:22px 0 0}
+.sub{color:var(--mute);margin:6px 0 16px;max-width:70ch}
+.langs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lang{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;text-align:start;min-height:64px}
+.lang .he{display:block;font-size:20px;line-height:1.3;text-align:start}
+.lang small{color:var(--mute);font-size:14px}
+.lang[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.lang[aria-selected=true] small{color:#ffffffcc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lang[aria-selected=true]{color:#111}:root:not([data-theme=light]) .lang[aria-selected=true] small{color:#111c}}
+:root[data-theme=dark] .lang[aria-selected=true]{color:#111}:root[data-theme=dark] .lang[aria-selected=true] small{color:#111c}
+nav.views{display:flex;gap:6px;overflow-x:auto;padding:14px 0 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav.views button{flex:none;border:0;background:none;padding:10px 14px;border-radius:999px;min-height:44px;font-weight:500}
+nav.views button[aria-selected=true]{background:var(--soft);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0;color:var(--mute);font-size:15px}
+.tools label{display:flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
+.tools input{width:18px;height:18px;accent-color:var(--acc)}
+.legend{display:flex;gap:12px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding:16px 0 60px}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;text-align:center}
+.chip .he{display:block;font-size:19px;line-height:1.3}
+.chip small{display:block;color:var(--mute);font-size:13px}
+.chip[aria-selected=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.chip[aria-selected=true] small{color:var(--acc)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:end;margin-bottom:6px}
+.head .he.big{font-size:40px;line-height:1.2;color:var(--acc)}
+.meaning{margin:6px 0 10px;max-width:75ch}
+.notes{background:var(--soft);border-radius:10px;padding:12px 16px;margin:12px 0;font-size:16px}
+.notes p{margin:.3em 0}
+.rootbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.rootbox input{font-size:22px;width:120px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-family:"Noto Serif Hebrew",serif;direction:rtl}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;min-height:40px}
+.btn.he{font-size:18px}
+.warn{color:var(--pre);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px;background:var(--bg)}
+.card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
+.card h3 small{font-family:"Alegreya Sans",sans-serif;font-weight:400;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%}
+td,th{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle;text-align:start}
+tr:first-child td{border-top:0}
+td.p{color:var(--mute);font-size:14px;white-space:nowrap;width:1%}
+td.p .he{font-size:16px;display:block;color:var(--ink)}
+td.g{color:var(--mute);font-size:14px}
+.f{border:0;background:none;padding:4px 6px;border-radius:6px;font-size:25px;line-height:1.5;font-family:"Noto Serif Hebrew",serif;direction:rtl;min-height:40px}
+.f:hover{background:var(--soft)}
+.f.on{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.aff .pre{color:var(--pre)}.aff .suf{color:var(--suf)}
+.dash{color:var(--mute)}
+.term{border:0;background:none;padding:0;color:inherit;text-decoration:underline dotted 1.5px;text-underline-offset:3px;cursor:help;font:inherit}
+.scroll{overflow-x:auto}
+.dtab td,.dtab th{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.dtab th{background:var(--soft);font-size:15px;white-space:nowrap}
+.dtab .f{font-size:20px;display:block;min-height:34px;padding:0 4px}
+.dtab td.reg{color:var(--mute);font-size:14px;text-align:center}
+.ptab td.h{font-size:24px;white-space:nowrap}
+.ptab td.l{color:var(--mute);font-size:15px}
+section.blk{margin:0 0 28px}
+section.blk>p{max-width:75ch}
+aside#panel{position:sticky;top:76px;align-self:start;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg);max-height:calc(100vh - 96px);overflow:auto}
+#panel .big{font-size:52px;line-height:1.35;text-align:center;margin:4px 0 8px}
+#panel .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+#panel dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px}
+#panel dt{color:var(--mute)}#panel dd{margin:0}
+#panel .x{display:none}
+.bd{display:flex;flex-direction:row-reverse;justify-content:center;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.bd span{border:1px solid var(--line);border-radius:8px;padding:2px 10px;text-align:center}
+.bd span b{display:block;font-size:26px;font-weight:400;font-family:"Noto Serif Hebrew",serif}
+.bd span small{font-size:12px;color:var(--mute)}
+.bd .pre b{color:var(--pre)}.bd .suf b{color:var(--suf)}
+@media(max-width:1000px){
+ aside#panel{position:fixed;inset:auto 0 0 0;top:auto;max-height:62vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px #0003;transform:translateY(105%);transition:transform .25s;z-index:20}
+ aside#panel.open{transform:none}
+ #panel .x{display:block;position:absolute;top:8px;inset-inline-end:8px;border:0;background:var(--soft);border-radius:999px;width:40px;height:40px}
+ #panel .empty{display:none}}
+@media(prefers-reduced-motion:reduce){aside#panel{transition:none}}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.gl article{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.gl h3{margin-bottom:4px}
+.gl .ex{background:var(--soft);border-radius:8px;padding:6px 10px;margin:8px 0;font-size:16px}
+.gl .hx{font-size:15px;color:var(--mute)}
+.search{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:min(100%,420px);background:var(--bg);color:var(--ink);margin:4px 0 16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0 22px}
+.facts div{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:16px}
+.facts b{display:block;color:var(--acc)}
+footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid var(--line)}
+@media(max-width:700px){.langs{grid-template-columns:repeat(2,minmax(0,1fr))}.lang:last-child{grid-column:1/-1}.head{grid-template-columns:minmax(0,1fr)}.head .he.big{font-size:34px}.f{font-size:23px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body data-lang="bh">
+<div class="wrap">
+<header>
+<h1>Hebrew &amp; Aramaic verb atlas</h1>
+<p class="sub">Four separate grammars, one chart each: every binyan, every person, regular and weak roots, the little words that attach to the front and back of words, and an English glossary for every grammar term. Tap any form to see how it is built.</p>
+<div class="langs" role="tablist" id="langs"></div>
+</header>
+<nav class="views" id="views" role="tablist"></nav>
+<div class="tools" id="tools">
+<label><input type="checkbox" id="tNik" checked> Show vowels (nikud)</label>
+<label><input type="checkbox" id="tAff" checked> Colour prefixes &amp; suffixes</label>
+<label><input type="checkbox" id="tGl" checked> English meanings</label>
+<span class="legend"><span><span class="sw" style="background:var(--pre)"></span>prefix</span><span><span class="sw" style="background:var(--suf)"></span>suffix</span></span>
+</div>
+<div class="layout">
+<main id="main"></main>
+<aside id="panel" aria-live="polite"><button class="x" id="px" aria-label="Close">✕</button><div id="pbody"><p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p></div></aside>
+</div>
+<footer>Forms are standard paradigm forms of the kind printed in reference grammars; not every form of every binyan is attested for every root in the ancient texts. Templates in the binyan view are exact for strong (regular) roots; for any root with a guttural or weak letter, use the weak-root pages.</footer>
+</div>
+<!--DATA-->
+</body>
+</html>

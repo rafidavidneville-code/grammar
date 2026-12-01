@@ -1,0 +1,183 @@
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAG='ּ',SHVA='ְ',MARKS=/[֑-ׇ]/g;
+const BGD='בגדכפת',SOF={'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'},UNSOF={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const isL=c=>c>='א'&&c<='ת';
+const L=window.LANGS,G=window.GLOSS;
+const ORDER=['bh','ba','mh','mod'];
+
+/* ---------- engine ---------- */
+function parseRoot(s){return (String(s).match(/[א-ת][ׁׂ]?/g)||[]).map(l=>{const b=UNSOF[l[0]]||l[0];return b==='ש'&&l.length===1?'שׁ':b+l.slice(1)}).slice(0,3)}
+function finalize(o){let i=o.length-1;while(i>=0&&!isL(o[i]))i--;if(i<0)return o;const c=o[i];
+ if(SOF[c]){o=o.slice(0,i)+SOF[c]+o.slice(i+1);if(c==='כ'&&!/[ְ-ׇֻ]/.test(o.slice(i+1)))o=o.slice(0,i+1)+SHVA+o.slice(i+1)}return o}
+function fill(t,root){
+ if(t==='-')return t;let o='';
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(c>='1'&&c<='3'){const R=root[c-1]||'?';o+=R;if(t[i+1]==='~'){i++;if(BGD.includes(R[0]))o+=DAG}}
+  else o+=c}
+ const r3=root[2];
+ if(r3&&'נת'.includes(r3[0])){const q=o.lastIndexOf('|');
+  if(q>-1&&o[q+1]===r3[0]&&o.slice(0,q).endsWith(r3+SHVA)){let st=o.slice(0,q-1),rest=o.slice(q+2);const lead=(rest.match(/^[֑-ׇ]*/)||[''])[0];if(!lead.includes(DAG))st+=DAG;o=st+'|'+rest}}
+ return finalize(o)}
+function parts(s){let pre='',suf='',st=s;const p=st.indexOf('+');if(p>-1){pre=st.slice(0,p);st=st.slice(p+1)}
+ const q=st.indexOf('|');if(q>-1){suf=st.slice(q+1);st=st.slice(0,q)}
+ const lm=(suf.match(/^[֑-ׇ]*/)||[''])[0];if(lm){st+=lm;suf=suf.slice(lm.length)}
+ return{pre,st,suf}}
+const plain=s=>s.replace(/[+|]/g,'');
+const strip=s=>s.replace(MARKS,'');
+
+/* ---------- labels & glosses ---------- */
+const PL={'1cs':'1st sg.','2ms':'2nd m. sg.','2fs':'2nd f. sg.','3ms':'3rd m. sg.','3fs':'3rd f. sg.','1cp':'1st pl.','2mp':'2nd m. pl.','2fp':'2nd f. pl.','2cp':'2nd pl.','3mp':'3rd m. pl.','3fp':'3rd f. pl.','3cp':'3rd pl.',ms:'m. sg.',fs:'f. sg.',mp:'m. pl.',fp:'f. pl.',cp:'pl.',c:'construct',a:'absolute',i:'with לְ'};
+const PLONG={'1cs':'first person singular','2ms':'second person masculine singular','2fs':'second person feminine singular','3ms':'third person masculine singular','3fs':'third person feminine singular','1cp':'first person plural','2mp':'second person masculine plural','2fp':'second person feminine plural','2cp':'second person plural (common)','3mp':'third person masculine plural','3fp':'third person feminine plural','3cp':'third person plural (common)',ms:'masculine singular',fs:'feminine singular',mp:'masculine plural',fp:'feminine plural',cp:'plural (common)',c:'infinitive construct',a:'infinitive absolute',i:'infinitive'};
+const SUBJ={'1cs':'I','2ms':'you','2fs':'you','3ms':'he','3fs':'she','1cp':'we','2mp':'you all','2fp':'you all','2cp':'you all','3mp':'they','3fp':'they','3cp':'they'};
+const SELF={'1cs':'myself','2ms':'yourself','2fs':'yourself','3ms':'himself','3fs':'herself','1cp':'ourselves','2mp':'yourselves','2fp':'yourselves','2cp':'yourselves','3mp':'themselves','3fp':'themselves','3cp':'themselves',ms:'yourself',fs:'yourself',mp:'yourselves',fp:'yourselves',cp:'yourselves'};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function gloss(g,kind,p){if(!g)return'';
+ const sg=p==='1cs'||p==='3ms'||p==='3fs';
+ const f=x=>x.replace(/\{was\}/g,sg?'was':'were').replace(/\{self\}/g,SELF[p]||'oneself');
+ const S=SUBJ[p]||'';
+ switch(kind){
+  case'past':return f(`${S} ${g.p}`);
+  case'wayy':return f(`and ${S} ${g.p}`);
+  case'fut':return f(`${S} will ${g.v}`);
+  case'imv':return f(cap(g.v)+'!');
+  case'ptc':case'pres':return f(g.i).replace('{self}','oneself');
+  case'ptp':return g.n||'';
+  case'inf':return p==='a'?f(`${g.i} (emphatic)`):f(`to ${g.v}`).replace('yourself','oneself');
+ }return''}
+
+/* ---------- state ---------- */
+const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},nik:true,aff:true,gl:true,sel:null};
+try{Object.assign(st,JSON.parse(localStorage.getItem('hva')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('hva',JSON.stringify({nik:st.nik,aff:st.aff,gl:st.gl}))}catch(e){}};
+let REG=[];
+const VIEWS=[['about','Overview'],['verbs','Binyanim · strong verb'],['weak','Weak roots'],['derived','Weak roots in every binyan'],['parts','Prefixes, suffixes & particles']];
+
+/* ---------- rendering helpers ---------- */
+function fmt(s){if(s==='-'||!s)return'<span class="dash">—</span>';const{pre,st:s2,suf}=parts(s);
+ const n=x=>st.nik?x:strip(x);
+ return `${pre?`<span class="pre">${esc(n(pre))}</span>`:''}${esc(n(s2))}${suf?`<span class="suf">${esc(n(suf))}</span>`:''}`}
+function formBtn(s,meta){if(s==='-'||!s)return'<span class="dash">—</span>';REG.push(Object.assign({s},meta));return `<button class="f${st.aff?' aff':''}" data-i="${REG.length-1}">${fmt(s)}</button>`}
+const term=(k,txt)=>G[k]?`<button class="term" data-term="${k}">${esc(txt||G[k].t)}</button>`:esc(txt||k);
+
+function tenseCards(lang,forms,meta,gl){
+ return '<div class="grid">'+lang.tenses.filter(T=>forms[T.k]).map(T=>{
+  const ps=(lang.persons[T.k]||'').split(' ');const fs=forms[T.k].split(' ');
+  const rows=ps.map((p,i)=>{const s=fs[i];if(s===undefined)return'';const g=st.gl?gloss(gl,T.kind,p):'';
+   return `<tr><td class="p">${esc(PL[p]||p)}<span class="he">${esc(lang.pron[p]||'')}</span></td><td>${formBtn(s,Object.assign({p,T:T.n,kind:T.kind,g},meta))}</td>${st.gl?`<td class="g">${esc(g)}</td>`:''}</tr>`}).join('');
+  return `<div class="card"><h3>${term(T.term,T.n)}<small>${esc(T.sub||'')}</small></h3><table><tbody>${rows}</tbody></table></div>`}).join('')+'</div>'}
+
+function detectWeak(r,lang){const w=[];if(r.length<3)return['Enter three root letters.'];
+ const b=r.map(x=>x[0]);const gut='אהחע';
+ if(gut.includes(b[0]))w.push('first letter is a guttural');if(gut.includes(b[1])||b[1]==='ר')w.push('middle letter is a guttural or ר (cannot take dagesh)');
+ if('חע'.includes(b[2]))w.push('last letter is a guttural');if(b[2]==='א')w.push('last letter is א (III-Aleph)');if(b[2]==='ה'||b[2]==='י')w.push('last letter is ה/י (III-He / III-Yod)');
+ if(b[0]==='נ')w.push('first letter is נ (I-Nun: it assimilates)');if(b[0]==='י'||b[0]==='ו')w.push('first letter is י/ו (I-Yod/Waw)');if(b[1]==='ו'||b[1]==='י')w.push('middle letter is ו/י (hollow root)');if(b[1]===b[2])w.push('last two letters are the same (geminate)');
+ return w}
+
+/* ---------- views ---------- */
+function vAbout(lang){
+ return `<section class="blk"><div class="head"><div><h2>${esc(lang.name)}</h2></div><div class="he big">${esc(lang.heb)}</div></div>${lang.intro}
+ <div class="facts">${lang.facts.map(f=>`<div><b>${esc(f[0])}</b>${f[1]}</div>`).join('')}</div>
+ <h3 style="margin:10px 0">The ${lang.stemWord} at a glance</h3>
+ <div class="scroll"><table class="dtab stack"><thead><tr><th>${esc(cap(lang.stemWord.replace(/s$/,'')))}</th><th>Stem type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
+ ${lang.binyanim.map((b,i)=>{const root=parseRoot(b.root);const ps=lang.persons[lang.tenses[0].k].split(' ');const j=Math.max(0,ps.indexOf('3ms'));const t=b.t[lang.tenses[0].k];const s=t?fill(t.split(' ')[j],root):'-';
+  return `<tr><td><button class="btn" data-gobin="${i}"><span class="he">${esc(b.heb)}</span> ${esc(b.name)}</button></td><td>${term(b.termKey||'binyan',b.stem)}</td><td>${esc(b.short)}</td><td>${formBtn(s,{bin:b.name,p:ps[j],T:lang.tenses[0].n,kind:lang.tenses[0].kind,g:st.gl?gloss(b.gl,lang.tenses[0].kind,ps[j]):''})}</td></tr>`}).join('')}
+ </tbody></table></div></section>`}
+
+function vVerbs(lang){
+ const bi=st.bin[st.lang]||0,b=lang.binyanim[bi];const key=st.lang+bi;
+ const rootStr=st.root[key]||b.root;const root=parseRoot(rootStr);const isDef=rootStr===b.root;
+ const warn=detectWeak(root);const forms={};for(const k in b.t)forms[k]=b.t[k].split(' ').map(t=>fill(t,root)).join(' ');
+ return `<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
+ <div class="head"><div><h2>${esc(b.name)} <small style="font-size:18px;color:var(--mute);font-family:'Alegreya Sans'">${term(b.termKey||'binyan',b.stem)}</small></h2></div><div class="he big">${esc(b.heb)}</div></div>
+ <p class="meaning">${b.meaning}</p>
+ <div class="rootbox"><label for="rootIn">Root:</label><input id="rootIn" value="${esc(rootStr)}" maxlength="8" aria-label="Root letters" autocomplete="off">
+ ${lang.presets.map(r=>`<button class="btn he" data-root="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn" data-root="${esc(b.root)}">Reset</button>
+ <span style="color:var(--mute);font-size:15px">${isDef?`Paradigm root <span class="he">${esc(b.root)}</span> “${esc(b.gl.v.replace(/^be /,''))}”`:'Your root — English glosses hidden'}</span></div>
+ ${warn.length&&!isDef?`<p class="warn">Careful: ${esc(warn.join('; '))}. This chart shows the strong pattern only — see <button class="term" data-go="weak">Weak roots</button>.</p>`:''}
+ ${tenseCards(lang,forms,{bin:b.name},isDef?b.gl:null)}
+ <div class="notes">${b.notes}</div>`}
+
+function vWeak(lang){
+ const wi=st.weak[st.lang]||0,w=lang.weak[wi];
+ return `<div class="chips" role="tablist">${lang.weak.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===wi}" data-weak="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
+ <div class="head"><div><h2>${esc(w.name)}</h2><p style="margin:4px 0;color:var(--mute)">${esc(lang.weakBin)} · root <span class="he" style="font-size:20px;color:var(--ink)">${esc(w.root)}</span> “${esc(w.gl.v)}”</p></div><div class="he big">${esc(w.heb)}</div></div>
+ <p class="meaning">${w.desc}</p>
+ ${tenseCards(lang,w.t,{bin:lang.weakBin+' · '+w.name},w.gl)}
+ <div class="notes">${w.notes}</div>`}
+
+function vDerived(lang){const d=lang.derived;
+ return `<h2>Weak roots across the ${esc(lang.stemWord)}</h2><p class="meaning">${d.intro}</p>
+ <div class="scroll"><table class="dtab"><thead><tr><th>Root class</th>${d.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+ ${d.rows.map(r=>`<tr><th style="text-align:start">${esc(r[0])}<br><small class="he" style="font-weight:400">${esc(r[1])}</small></th>${r[2].map((c,ci)=>{if(!c)return`<td class="reg">regular</td>`;const fs=c.split(' ');return `<td>${fs.map((s,k)=>formBtn(s,{bin:d.cols[ci]+' · '+r[0],T:d.labels[k],p:d.lp[k],kind:''})).join('')}</td>`}).join('')}</tr>`).join('')}
+ </tbody></table></div><p style="color:var(--mute);font-size:15px">Each cell, top to bottom: ${esc(d.labels.join(' · '))}. “regular” means the root behaves like the strong verb in that ${esc(lang.stemWord.replace(/s$/,''))}.</p>`}
+
+function vParts(lang){
+ return lang.particles.map(sec=>`<section class="blk"><h2 style="font-size:24px;margin-bottom:6px">${sec.term?term(sec.term,sec.title):esc(sec.title)}</h2>${sec.intro?`<p>${sec.intro}</p>`:''}
+ <div class="scroll"><table class="ptab stack"><thead><tr><th>Form</th><th>What it is</th><th>English</th></tr></thead><tbody>${sec.rows.map(r=>`<tr><td class="h">${formBtn(r[0],{T:sec.title,p:'',lbl:r[1],g:r[2],kind:'part'})}</td><td class="l">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}
+
+function vTerms(){const q=(st.q||'').toLowerCase();
+ const ks=Object.keys(G).sort((a,b)=>G[a].t.localeCompare(G[b].t)).filter(k=>!q||(G[k].t+G[k].d+G[k].e).toLowerCase().includes(q));
+ return `<h2>English grammar terms, explained with English</h2><p class="meaning">Every term used in the four grammars, with an everyday English example first and then the Hebrew or Aramaic connection.</p>
+ <input class="search" id="q" placeholder="Search terms (e.g. participle)" value="${esc(st.q||'')}" aria-label="Search terms">
+ <div class="gl">${ks.map(k=>`<article id="t-${k}"><h3>${esc(G[k].t)}</h3><p style="margin:.2em 0">${esc(G[k].d)}</p><div class="ex">${G[k].e}</div>${G[k].h?`<p class="hx">${G[k].h}</p>`:''}</article>`).join('')||'<p>No terms match.</p>'}</div>`}
+
+/* ---------- panel ---------- */
+function openPanel(html){$('#pbody').innerHTML=html;$('#panel').classList.add('open')}
+const PFX={1:{'א':'1st person sg.','ת':'2nd person, or 3rd fem.','י':'3rd person masc. (and pl.)','נ':'1st person pl.'}};
+function explainPre(pre,kind){const ls=[...strip(pre)];const out=[];let i=0;
+ if(ls[0]==='ו'&&kind==='wayy'){out.push('ו — “and”, the waw-consecutive (narrative past)');i=1}
+ if((kind==='fut'||kind==='wayy')&&PFX[1][ls[i]]){out.push(`${ls[i]} — person prefix: ${PFX[1][ls[i]]}`);i++}
+ for(;i<ls.length;i++){const c=ls[i];out.push(c+' — '+({'ה':'stem marker (Hiphil/Haphel causative, Hitpael/Hithpeel reflexive, or Niphal imperative/infinitive)','נ':'Niphal / Nitpael marker','ת':'the reflexive t- of the Hitpael/Hithpeel family','מ':'participle marker (“-ing / one who…”)','ל':'infinitive prefix (“to …”)','א':'Aphel causative marker','ש':'relative/linking particle'}[c]||'prefix'))}
+ return out}
+function showForm(o){const{pre,st:s2,suf}=parts(o.s);const full=plain(o.s);
+ const bd=[];if(pre)bd.push(`<span class="pre"><b>${esc(pre)}</b><small>prefix</small></span>`);bd.push(`<span><b>${esc(s2)}</b><small>stem</small></span>`);if(suf)bd.push(`<span class="suf"><b>${esc(suf)}</b><small>suffix</small></span>`);
+ const notes=[];if(pre&&o.kind!=='part')notes.push(...explainPre(pre,o.kind));
+ if(suf&&o.kind!=='part')notes.push(`${strip(suf)||suf} — ending that marks ${PLONG[o.p]||'person, gender and number'}`);
+ const sp='speechSynthesis' in window;
+ openPanel(`<div class="big he">${esc(st.nik?full:strip(full))}</div>
+ <div class="row">${sp?`<button class="btn" data-say="${esc(full)}">▶ Hear it</button>`:''}<button class="btn" data-copy="${esc(full)}">Copy</button></div>
+ ${(pre||suf)?`<div class="bd">${bd.join('')}</div>`:''}
+ <dl>${o.bin?`<dt>Stem</dt><dd>${esc(o.bin)}</dd>`:''}${o.T?`<dt>Form</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.lbl?`<dt>What</dt><dd>${esc(o.lbl)}</dd>`:''}${o.g?`<dt>English</dt><dd>${esc(o.g)}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
+ ${notes.length?`<h3 style="margin:14px 0 4px;font-size:16px">How it’s built</h3><ul style="margin:0;padding-inline-start:20px;font-size:15px">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+ ${sp?'':''}`)}
+function showTerm(k){const t=G[k];if(!t)return;openPanel(`<h2 style="font-size:26px;margin:4px 0 8px">${esc(t.t)}</h2><p>${esc(t.d)}</p><div class="ex" style="background:var(--soft);border-radius:8px;padding:8px 12px">${t.e}</div>${t.h?`<p style="color:var(--mute);font-size:15px">${t.h}</p>`:''}<button class="btn" data-goterm="${k}">All terms</button>`)}
+
+/* ---------- main render ---------- */
+function render(){REG=[];document.body.dataset.lang=st.lang;
+ $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" role="tab" aria-selected="${st.lang===k}" data-lang="${k}"><span class="he">${esc(L[k].heb)}</span><small>${esc(L[k].name)}</small></button>`).join('')+`<button class="lang" role="tab" aria-selected="${st.lang==='terms'}" data-lang="terms"><span style="display:block;font-family:Alegreya,serif;font-weight:700;font-size:19px;line-height:1.35">Aa · Terms</span><small>English grammar glossary</small></button>`;
+ const isT=st.lang==='terms';$('#views').style.display=isT?'none':'';$('#tools').style.display=isT?'none':'';
+ if(isT){$('#main').innerHTML=vTerms();return}
+ const lang=L[st.lang];
+ $('#views').innerHTML=VIEWS.map(([k,n])=>`<button role="tab" aria-selected="${st.view===k}" data-view="${k}">${esc(n)}</button>`).join('');
+ $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,derived:vDerived,parts:vParts}[st.view]||vVerbs)(lang);
+ $('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl}
+function setHash(){const h=st.lang==='terms'?'terms':st.lang+'-'+st.view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
+function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'){st.lang='terms';return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&VIEWS.some(v=>v[0]===b))st.view=b}
+fromHash();
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.lang){st.lang=d.lang;$('#pbody').innerHTML=`<p class="empty" style="color:var(--mute)">Tap any Hebrew or Aramaic form to see its parts, its person and its meaning. Tap a dotted-underlined word to see what that grammar term means.</p>`;$('#panel').classList.remove('open');render();setHash();return}
+ if(d.view){st.view=d.view;render();setHash();return}
+ if(d.bin){st.bin[st.lang]=+d.bin;render();return}
+ if(d.gobin){st.bin[st.lang]=+d.gobin;st.view='verbs';render();setHash();scrollTo(0,0);return}
+ if(d.weak){st.weak[st.lang]=+d.weak;render();return}
+ if(d.go){st.view=d.go;render();setHash();return}
+ if(d.root!==undefined){st.root[st.lang+(st.bin[st.lang]||0)]=d.root;render();return}
+ if(d.i!==undefined){document.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');showForm(REG[+d.i]);return}
+ if(d.term){showTerm(d.term);return}
+ if(d.goterm){st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
+ if(d.say){try{const u=new SpeechSynthesisUtterance(d.say);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
+ if(d.copy){try{navigator.clipboard.writeText(d.copy).then(()=>{t.textContent='Copied'},()=>{})}catch(err){}return}
+ if(t.id==='px'){$('#panel').classList.remove('open')}});
+document.addEventListener('input',e=>{
+ if(e.target.id==='rootIn'){const v=e.target.value;if(parseRoot(v).length===3){st.root[st.lang+(st.bin[st.lang]||0)]=v;const pos=e.target.selectionStart;render();const i=$('#rootIn');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}}
+ if(e.target.id==='q'){st.q=e.target.value;const pos=e.target.selectionStart;render();const i=$('#q');i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}
+ if(e.target.id==='tNik'){st.nik=e.target.checked;save();render()}
+ if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
+ if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
+addEventListener('hashchange',()=>{fromHash();render()});
+render();
+window.__engine={fill,parseRoot,parts,plain};
+}
