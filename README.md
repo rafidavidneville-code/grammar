@@ -15,9 +15,18 @@ Tap any form to see it split into prefix, stem and suffix, with its person, mean
 
 Open `index.html` in a browser — it is a single self-contained page. To publish it, enable GitHub Pages for this repository (Settings → Pages → deploy from the `main` branch, root folder).
 
-## Root dictionary and flashcards
+## Dictionaries and flashcards
 
-Each form of Hebrew has a **Roots** tab: unpointed roots that open their full conjugation in every pattern they use, with the irregular forms highlighted, plus related words. **Flashcards** (top bar) drill any form of any root with Anki-style spaced repetition (Again / Hard / Good / Easy); decks can mix all four forms of Hebrew or focus on one root. Progress is saved in the browser.
+The **Dictionary** button opens two dictionaries:
+
+- **Verbs** — every root on the site, unpointed, with coloured dots showing which forms of Hebrew use it. Filter by form and by type (regular, irregular, or a single weak class), or search by root or English meaning. A root opens its full conjugation in every pattern it uses (with command and infinitive), the irregular forms highlighted, the words built from it, and a switch between the forms of Hebrew that have it.
+- **Grammar terms** — every grammar term with its Hebrew name and a one-line meaning; tap for the full explanation with English and pointed Hebrew examples.
+
+**Flashcards** (top bar) drill any form of any root with Anki-style spaced repetition (Again / Hard / Good / Easy). Decks can mix all four forms of Hebrew or focus on one root. A **Type my answers** switch adds an answer box whose letters are checked against the right form.
+
+## Accounts
+
+When the page is opened on claude.ai while signed in, flashcard progress, deck settings and display settings are kept in the viewer's own Claude account (the platform's private per-person storage, `data/users/<id>/…`, which nobody else can read), so they follow the viewer to any device. Progress is merged card by card, keeping the most recent review. Anywhere else — GitHub Pages, or signed out — everything is saved in the browser's local storage. The **Account** button in the top bar shows which applies.
 
 Roots live in `src/d_roots.js`. To add one, append an entry to the right list:
 

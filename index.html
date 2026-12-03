@@ -66,8 +66,10 @@ nav.views button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--
 .seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:2px;margin:4px 0 12px}
 .seg button{border:0;background:none;border-radius:999px;padding:7px 14px;min-height:38px;font-weight:500;color:var(--mute)}
 .seg button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0000002b}
+@media(max-width:1320px){#acctl{display:none}.acct summary{padding:7px 8px}}
+@media(max-width:1080px){.top{grid-template-columns:auto 1fr}.tbar{justify-self:end}.langs{grid-column:1/-1;grid-row:2;justify-self:center}}
 @media(max-width:820px){.top{grid-template-columns:auto 1fr}.tbar{justify-self:end}.langs{grid-column:1/-1;grid-row:2;justify-self:stretch}.lang{flex:1 0 auto;justify-content:center}}
-@media(max-width:600px){.vlang{display:none}.dictb span,.disp summary span{display:none}.dictb,.disp summary{padding:8px 10px}.lang{padding:8px 6px;font-size:15px;gap:5px}.lang .dot{width:7px;height:7px}nav.views button{padding:12px 10px 10px}.lf{display:none}.ls{display:inline!important}}
+@media(max-width:600px){.vlang{display:none}.dictb span,.disp summary span:not(.av){display:none}.dictb,.disp summary{padding:8px 10px}.lang{padding:8px 6px;font-size:15px;gap:5px}.lang .dot{width:7px;height:7px}nav.views button{padding:12px 10px 10px}.lf{display:none}.ls{display:inline!important}}
 .ls{display:none}
 @media(max-width:400px){.lang .dot{display:none}.lang{padding:8px 4px}nav.views{gap:0}nav.views button{padding:12px 7px 10px;font-size:15px}}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding:16px 0 60px}
@@ -228,7 +230,7 @@ body[data-lang=cards] nav.views{display:none}body[data-lang=cards]{--acc:light-d
 .tb{color:var(--mute);font-size:15px;line-height:1.4}
 .tmore{font-size:13px;color:var(--ink);margin-top:2px}
 body[data-lang=terms]{--acc:light-dark(#1d5fc2,#7fb2ff)}
-body[data-lang=terms] nav.views{display:none}
+
 #modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}
 #modal[hidden]{display:none}
 .mbg{position:absolute;inset:0;background:#0008}
@@ -265,6 +267,43 @@ body[data-lang=terms] .layout{grid-template-columns:minmax(0,1fr)}body[data-lang
 footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid var(--line)}
 @media(max-width:700px){.head{grid-template-columns:minmax(0,1fr)}.head .he.big{font-size:34px}.f{font-size:23px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+
+/* account */
+.acct summary{gap:7px}
+.av{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--soft);color:var(--ink);position:relative;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.8'%3E%3Ccircle cx='12' cy='9' r='3.6'/%3E%3Cpath d='M5.5 19.5c1.3-3.2 3.8-4.8 6.5-4.8s5.2 1.6 6.5 4.8' stroke-linecap='round'/%3E%3C/svg%3E");background-size:20px;background-position:center;background-repeat:no-repeat}
+.av.hasi{background-image:none;background:var(--acc);color:var(--bg)}
+.av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);background:#9aa0a6}
+[data-state=synced] .av::after{background:#1f9d55}[data-state=saving] .av::after,[data-state=connecting] .av::after{background:#d9a400}[data-state=error] .av::after,[data-state=readonly] .av::after{background:#d9612b}
+.amenu{width:min(320px,calc(100vw - 24px));padding:12px 16px}
+.amenu p{margin:0 0 8px;font-size:15px;line-height:1.45}
+.amenu .aname{font-weight:700;font-size:16px}
+.astat{font-weight:600;color:var(--mute)}.astat.ok{color:light-dark(#0b7a3b,#5fd08f)}.astat.warn{color:light-dark(#b0461c,#ff9a6c)}
+.amenu .btn{margin-top:2px}
+.savewhere{font-size:14px;color:var(--mute);margin:-6px 0 12px}
+/* switch */
+.fchead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.fchead h2{margin-bottom:0}
+.tgl{display:inline-flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-weight:500;position:relative}
+.tgl input{position:absolute;opacity:0;width:44px;height:26px;margin:0;cursor:pointer}
+.tgl .track{width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;transition:background .15s;flex:none}
+.tgl .track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0000004d;transition:transform .15s}
+.tgl input:checked+.track{background:var(--acc)}
+.tgl input:checked+.track::after{transform:translateX(18px)}
+.tgl input:focus-visible+.track{outline:2px solid var(--acc);outline-offset:2px}
+/* verb dictionary */
+body[data-page=dict] .vlang{font-family:inherit;font-weight:600;color:var(--mute);font-size:14px;align-self:center;padding-inline-end:6px}
+body[data-wide] .layout{grid-template-columns:minmax(0,1fr)}body[data-wide] #panel{display:none}
+body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
+.ffilt{flex-wrap:wrap;border-radius:18px}
+.ffilt button{display:inline-flex;align-items:center;gap:6px}
+.rtop{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px}
+.rdots{display:flex;gap:4px;flex:none}
+.ldot.off{background:var(--line)}
+.fsw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.fswl{font-size:14px;color:var(--mute);font-weight:500}
+.fsw .seg{margin:0}.fsw .seg button{display:inline-flex;align-items:center;gap:6px}
+.fsone{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -274,7 +313,7 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 <a class="brand" href="#bh-about" aria-label="Verb Atlas — start page"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22325c"/><stop offset="1" stop-color="#141d38"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="url(#lg)"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M160 132 L356 318" stroke-width="52"/><path d="M340 132 C344 186 320 214 276 232" stroke-width="44"/><path d="M214 214 C176 236 164 274 166 318" stroke-width="44"/></g><g stroke="#ff7a4d" stroke-linecap="round"><path d="M196 388 L316 388" stroke-width="26"/><path d="M256 388 L256 438" stroke-width="26"/></g></svg><span class="bt"><b>Verb Atlas</b><small>Hebrew &amp; Aramaic</small></span></a>
 <nav class="langs" id="langs" aria-label="Form of Hebrew"></nav>
 <div class="tbar">
-<button class="dictb" id="dictb" data-lang="terms" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Dictionary</span></button>
+<button class="dictb" id="dictb" data-lang="dict" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Dictionary</span></button>
 <button class="dictb" id="cardsb" data-lang="cards" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3h11a2 2 0 0 1 2 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Flashcards</span></button>
 <details class="disp" id="disp"><summary aria-label="Display options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Display</span></summary>
 <div class="dmenu" id="tools">
@@ -283,6 +322,8 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 <label><input type="checkbox" id="tGl" checked> English meanings</label>
 <p class="legend"><span><span class="sw" style="background:var(--pre)"></span>prefix</span><span><span class="sw" style="background:var(--suf)"></span>suffix</span></p>
 </div></details>
+<details class="disp acct" id="acct"><summary id="acctsum" aria-label="Account" data-state="local"><span class="av" id="av" aria-hidden="true"></span><span id="acctl">Account</span></summary>
+<div class="dmenu amenu" id="amenu"></div></details>
 </div>
 </header>
 <nav class="views" id="views" aria-label="Sections"></nav>
@@ -1399,12 +1440,14 @@ function engl(m){if(!m)return null;m=m.split(/[;,]/)[0].trim();
  const [w,...rest]=m.split(' ');const R=rest.length?' '+rest.join(' '):'';const e=engVerb(w);return{v:m,p:e.p+R,i:e.i+R,n:e.n+R}}
 
 /* ---------- state ---------- */
-const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},rsel:{},psec:{},nik:true,aff:true,gl:true,sel:null};
-try{Object.assign(st,JSON.parse(localStorage.getItem('hva')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('hva',JSON.stringify({nik:st.nik,aff:st.aff,gl:st.gl}))}catch(e){}};
+const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},psec:{},nik:true,aff:true,gl:true,sel:null,dtab:'verbs',prefsAt:0};
+try{const o=JSON.parse(localStorage.getItem('hva')||'{}');for(const k of ['nik','aff','gl','prefsAt'])if(k in o)st[k]=o[k]}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('hva',JSON.stringify({nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt}))}catch(e){}};
+const save=()=>{st.prefsAt=Date.now();saveLocal();queueSync()};
 let REG=[];
-const VIEWS=[['about','Overview','Overview'],['verbs','Verb patterns','Patterns'],['weak','Irregular roots','Irregular'],['parts','Prefixes & particles','Particles'],['roots','Roots','Roots']];
+const VIEWS=[['about','Overview','Overview'],['verbs','Verb patterns','Patterns'],['weak','Irregular roots','Irregular'],['parts','Prefixes & particles','Particles']];
 const SHORT={bh:'Biblical',ba:'Talmudic',mh:'Mishnaic',mod:'Modern'};
+const LNAME={bh:'Biblical',ba:'Talmudic Aramaic',mh:'Mishnaic',mod:'Modern'};
 const seg=v=>`<div class="seg" role="tablist" aria-label="Irregular roots view"><button role="tab" aria-selected="${v==='weak'}" data-view="weak">By class</button><button role="tab" aria-selected="${v==='derived'}" data-view="derived">Across all patterns</button></div>`;
 
 /* ---------- rendering helpers ---------- */
@@ -1430,7 +1473,8 @@ function vAbout(lang){
  <div class="scroll"><table class="dtab stack"><thead><tr><th>Pattern</th><th>Code</th><th>Type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
  ${lang.binyanim.map((b,i)=>{const root=parseRoot(b.root);const ps=lang.persons[lang.tenses[0].k].split(' ');const j=Math.max(0,ps.indexOf('3ms'));const t=b.t[lang.tenses[0].k];const s=t?fill(t.split(' ')[j],root):'-';
   return `<tr><td><button class="btn" data-gobin="${i}"><span class="he">${esc(b.heb)}</span> ${esc(b.name)}</button></td><td>${codeBadge(b.code)}</td><td>${term(b.termKey||'binyan',b.stem)}</td><td>${bidi(esc(b.short))}</td><td>${formBtn(s,{bin:b.heb,p:ps[j],T:lang.tenses[0].n,kind:lang.tenses[0].kind,g:st.gl?gloss(b.gl,lang.tenses[0].kind,ps[j]):''})}</td></tr>`}).join('')}
- </tbody></table></div></section>`}
+ </tbody></table></div>
+ <p class="more"><button class="btn" data-goverbs="${st.lang}">Browse the ${(RT[st.lang]||[]).length} roots of ${esc(lang.name)} in the verb dictionary →</button></p></section>`}
 
 function notesCards(html){if(!html)return'';
  const ps=html.replace(/^\s*<p>/,'').replace(/<\/p>\s*$/,'').split(/<\/p>\s*<p>/);
@@ -1535,26 +1579,43 @@ function vParts(lang){const i=Math.min(st.psec[st.lang]||0,lang.particles.length
 
 /* ---------- root dictionary ---------- */
 const clsName=(lang,e)=>{const w=e.like&&paradigm(lang,e.like);return w?w.name:'regular'};
-function vRoots(lang){const list=RT[st.lang]||[];const sel=st.rsel[st.lang];
- if(sel){const e=list.find(x=>x.r===sel);if(e)return rootPage(lang,e)}
- const q=(st.rq||'').trim().toLowerCase(),fc=st.rcls||'all';
- const classes=[['all','All roots'],['strong','Regular roots'],...lang.weak.filter(w=>list.some(e=>e.like&&strip(e.like)===strip(w.root))).map(w=>[strip(w.root),w.name])];
- const items=list.filter(e=>(fc==='all'||(fc==='strong'?!e.like:!!e.like&&strip(e.like)===fc))&&(!q||e.r.includes(strip(q))||Object.values(e.m).join(' ').toLowerCase().includes(q))).sort((a,b)=>a.r.localeCompare(b.r,'he'));
- return howto('Every root here is written without vowels, the way roots are listed. Tap a root to see it conjugated in every pattern it uses, the words built from it, and to practise it with flashcards.')+
- `<div class="dfilt"><input class="search" id="rq" type="search" placeholder="Search a root or an English meaning" value="${esc(st.rq||'')}" aria-label="Search roots">
- <label class="sel"><span>Type</span><select id="selRc">${classes.map(([v,n])=>`<option value="${esc(v)}"${fc===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
- <p class="count">${items.length} of ${list.length} roots</p>
- <div class="rgrid">${items.map(e=>`<button class="rcard" data-root-open="${esc(e.r)}"><span class="he rr">${esc(e.r)}</span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(clsName(lang,e)))}</span></button>`).join('')||'<p>No roots match.</p>'}</div>`}
-function rootPage(lang,e){const keys=Object.keys(e.m).filter(k=>lang.binyanim.some(b=>b.gt===k));const bk=st.rbin&&keys.includes(st.rbin)?st.rbin:keys[0];
+let RIDX=null;
+function rootIndex(){if(RIDX)return RIDX;const m=new Map();
+ for(const lk of ORDER)for(const e of RT[lk]||[]){if(!m.has(e.r))m.set(e.r,{r:e.r,by:{}});m.get(e.r).by[lk]=e}
+ return RIDX=[...m.values()].sort((a,b)=>a.r.localeCompare(b.r,'he'))}
+const curForm=x=>{const fs=ORDER.filter(l=>x.by[l]);return st.vf&&x.by[st.vf]?st.vf:(st.vfl&&x.by[st.vfl]?st.vfl:fs[0])};
+function vVerbDict(){
+ if(st.vr){const x=rootIndex().find(y=>y.r===st.vr);if(x){const lk=curForm(x);return rootPage(L[lk],x.by[lk],lk,x)}}
+ const fl=L[st.vfl]?st.vfl:'all',q=(st.vq||'').trim().toLowerCase(),all=rootIndex();
+ const classes=fl==='all'?[]:L[fl].weak.filter(w=>(RT[fl]||[]).some(e=>e.like&&strip(e.like)===strip(w.root))).map(w=>[strip(w.root),w.name]);
+ let ty=st.vty||'all';if(!['all','strong','weak'].includes(ty)&&!classes.some(c=>c[0]===ty))ty='all';
+ const types=[['all','All roots'],['strong','Regular roots'],['weak','Irregular roots'],...classes.map(([v,n])=>[v,'— '+n])];
+ const qr=strip(q);
+ const items=all.filter(x=>{const es=fl==='all'?Object.values(x.by):(x.by[fl]?[x.by[fl]]:[]);if(!es.length)return false;
+  if(ty==='strong'&&!es.some(e=>!e.like))return false;if(ty==='weak'&&!es.some(e=>e.like))return false;
+  if(!['all','strong','weak'].includes(ty)&&!es.some(e=>e.like&&strip(e.like)===ty))return false;
+  return !q||(qr&&x.r.includes(qr))||es.some(e=>Object.values(e.m).join(' ').toLowerCase().includes(q))});
+ const total=fl==='all'?all.length:all.filter(x=>x.by[fl]).length;
+ const card=x=>{const lk=fl==='all'?ORDER.find(l=>x.by[l]):fl,e=x.by[lk];const irr=ORDER.filter(l=>x.by[l]&&x.by[l].like&&(fl==='all'||l===fl));
+  const cls=fl!=='all'?clsName(L[fl],e):irr.length?'irregular · '+clsName(L[irr[0]],x.by[irr[0]]):'regular';
+  return `<button class="rcard" data-vr="${esc(x.r)}"><span class="rtop"><span class="he rr">${esc(x.r)}</span><span class="rdots" aria-label="Found in: ${ORDER.filter(l=>x.by[l]).map(l=>SHORT[l]).join(', ')}">${ORDER.map(l=>x.by[l]?`<span class="ldot" data-l="${l}" title="${esc(L[l].name)}"></span>`:'<span class="ldot off"></span>').join('')}</span></span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(cls))}</span></button>`};
+ return `<h2>Verb dictionary</h2>`+howto('Every verb root on the site, written without vowels the way roots are listed. The coloured dots show which forms of Hebrew use it. Tap a root to see it conjugated in every pattern — past, future, present, command and infinitive — with the words built from it, and to practise it with flashcards.')+
+ `<div class="seg ffilt" role="tablist" aria-label="Form of Hebrew"><button role="tab" aria-selected="${fl==='all'}" data-vfl="all">All forms</button>${ORDER.map(l=>`<button role="tab" aria-selected="${fl===l}" data-vfl="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>
+ <div class="dfilt"><input class="search" id="vq" type="search" placeholder="Search a root or an English meaning" value="${esc(st.vq||'')}" aria-label="Search verbs">
+ <label class="sel"><span>Type</span><select id="selVt">${types.map(([v,n])=>`<option value="${esc(v)}"${ty===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+ <p class="count">${items.length} of ${total} roots${fl!=='all'?' in '+esc(L[fl].name):' across all four forms'}</p>
+ <div class="rgrid">${items.map(card).join('')||'<p>No roots match.</p>'}</div>`}
+function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyanim.some(b=>b.gt===k));const bk=st.rbin&&keys.includes(st.rbin)?st.rbin:keys[0];
  const b=lang.binyanim.find(x=>x.gt===bk);const f=rootForms(lang,e,bk);const w=e.like?paradigm(lang,e.like):null;
- const nForms=ORDER.filter(l=>(RT[l]||[]).some(x=>x.r===e.r)).length;
+ const forms=ORDER.filter(l=>x.by[l]),nForms=forms.length;
  let body;
  if(f&&f.pp){const d=lang.derived;body=`<div class="card" style="max-width:520px"><h3>Main forms<small>irregular in this pattern</small></h3><p class="use">${bidi(`Roots of this class change shape in ${b.heb}. Here are its first forms; the full pattern follows the class row in Irregular roots → Across all patterns.`)}</p><table><tbody>${f.pp.split(' ').map((s,i)=>`<tr><td class="p">${esc(d.labels[i])}</td><td>${formBtn(s,{bin:b.heb,T:d.labels[i],p:d.lp[i],kind:''})}</td></tr>`).join('')}</tbody></table></div>`}
  else if(f){const cmp=e.like&&b===lang.binyanim[0]?naiveForms(lang,e.rp||e.r,e.v):null;body=(cmp?irrKey():'')+tenseCards(lang,f,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},engl(e.m[bk]),{cmp})}
  else body='<p>No table available.</p>';
- return `<button class="back" data-root-open="">← All roots</button>
+ return `<button class="back" data-vr="">← All verbs</button>
+ <div class="fsw"><span class="fswl">${nForms>1?'Show this root in':'Found only in'}</span>${nForms>1?`<div class="seg" role="tablist" aria-label="Form of Hebrew">${forms.map(l=>`<button role="tab" aria-selected="${l===lk}" data-vf="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>`:`<span class="fsone"><span class="ldot" data-l="${lk}"></span> ${esc(L[lk].name)}</span>`}</div>
  <div class="rhead"><div><span class="he rbig">${esc(e.r)}</span><p class="kicker">${e.like?`Irregular · ${bidi(esc(w?w.name:''))} · conjugates like <span class="he">${esc(strip(e.like))}</span> · ${term(w&&w.gt||'weak','About this class')}`:`Regular root · ${term('strong','What “regular” means')}`}</p></div>
- <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms of Hebrew</button>`:''}</div></div>
+ <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms</button>`:''}</div></div>
  <div class="rcols"><div><h3 class="sech">Meanings</h3><ul class="mlist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<li><button class="mbtn" data-rbin="${k}"${k===bk?' aria-current="true"':''}><span class="he">${esc(bb.heb)}</span> ${codeBadge(bb.code)}</button> ${esc(e.m[k])}</li>`}).join('')}</ul></div>
  <div><h3 class="sech">Words from this root</h3><div class="wlist">${(e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')||'<p class="use">None listed yet.</p>'}</div></div></div>
  <h3 class="sech">Conjugation in <span class="he">${esc(b.heb)}</span> — “${esc(e.m[bk])}”</h3>
@@ -1563,9 +1624,11 @@ function rootPage(lang,e){const keys=Object.keys(e.m).filter(k=>lang.binyanim.so
 
 /* ---------- flashcards: spaced repetition ---------- */
 const SRS_KEY='hva-srs';
-const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',newPerDay:15}};
- try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;Object.assign(o.set,x.set||{})}}catch(e){}return o})();
-const saveSrs=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
+const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',newPerDay:15,typing:false}};
+ try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;Object.assign(o.set,x.set||{})}}catch(e){}return o})();
+const saveSrsLocal=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
+const saveSrs=()=>{saveSrsLocal();queueSync()};
+const saveSet=()=>{st.prefsAt=Date.now();saveLocal();saveSrs()};
 const TCAT={perf:'past',past:'past',wayy:'narrative',impf:'future',fut:'future',ptc:'present',pres:'present',prs:'present',imv:'imperative',inf:'infinitive',ptp:'participle'};
 const TCN={past:'Past / perfect',future:'Future / imperfect',present:'Present / participle',imperative:'Imperative',infinitive:'Infinitive',narrative:'Biblical narrative past',participle:'Passive participle'};
 let cardCache={k:'',list:[]},cur=null;
@@ -1583,7 +1646,7 @@ function queue(){if(srs.day!==today()){srs.day=today();srs.newDone=0;srs.extra=0
  const by=(a,b)=>srs.cards[a.id].due-srs.cards[b.id].due;learn.sort(by);due.sort(by);
  return{learn,due,fresh:fresh.slice(0,Math.max(0,srs.set.newPerDay+(srs.extra||0)-srs.newDone))}}
 const MIN=6e4,DAY=864e5;
-function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,ivl:0,reps:0,lapses:0,step:0};
+function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,ivl:0,reps:0,lapses:0,step:0};s.t=now;
  if(s.step!=null){if(r===1){s.step=0;s.due=now+MIN}else if(r===2)s.due=now+(s.step===0?6:10)*MIN;
   else if(r===3){if(s.step===0){s.step=1;s.due=now+10*MIN}else{s.step=null;s.ivl=Math.max(1,s.ivl||1);s.reps++;s.due=now+s.ivl*DAY}}
   else{s.step=null;s.ivl=Math.max(4,s.ivl||0);s.reps++;s.due=now+s.ivl*DAY}}
@@ -1591,13 +1654,15 @@ function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,iv
  else{if(r===2){s.ease=Math.max(1.3,s.ease-.15);s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*1.2))}else if(r===3)s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease));else{s.ease+=.15;s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease*1.3))}s.reps++;s.due=now+s.ivl*DAY}
  return s}
 const ivlTxt=ms=>ms<36e5?Math.max(1,Math.round(ms/MIN))+' min':ms<DAY?Math.round(ms/36e5)+' h':ms<30*DAY?Math.round(ms/DAY)+' d':(ms/(30*DAY)).toFixed(1)+' mo';
+const focusAns=()=>{if(!srs.set.typing)return;const i=$('#fcin');if(i)try{i.focus({preventScroll:true})}catch(e){}};
 function pickCard(){const q=queue();const c=q.learn[0]||q.due[0]||q.fresh[0]||null;cur=c?{c,shown:false,typed:''}:null}
 const unify=x=>strip(plain(x)).replace(/[ךםןףץ]/g,c=>UNSOF[c]).replace(/[^א-ת]/g,'');
 function cardHTML(){const{c,shown}=cur;const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk),g=engl(c.e.m[c.bk]);const prompt=gloss(g,c.T.kind,c.p)||c.e.m[c.bk];
  const front=`<div class="fcmeta"><span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)} · root <span class="he">${esc(c.e.r)}</span> · <span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}</div>
  <p class="fcq">How do you say <b>“${esc(prompt)}”</b>?</p><p class="fcg">${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}</p>`;
- if(!shown)return `<div class="fc">${front}<input id="fcin" class="fcin" dir="rtl" lang="he" placeholder="Type it — optional" value="${esc(cur.typed)}" autocomplete="off" aria-label="Your answer"><div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">Enter or Space shows the answer · 1 2 3 4 rate it</p></div>`;
- const ok=cur.typed?unify(cur.typed)===unify(c.s):null;const s0=srs.cards[c.id];
+ const ty=srs.set.typing;
+ if(!shown)return `<div class="fc">${front}${ty?`<input id="fcin" class="fcin" dir="rtl" lang="he" placeholder="Type your answer" value="${esc(cur.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">`:''}<div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">${ty?'Enter shows the answer':'Space or Enter shows the answer'} · 1 2 3 4 rate it</p></div>`;
+ const ok=ty&&cur.typed?unify(cur.typed)===unify(c.s):null;const s0=srs.cards[c.id];
  const rates=[[1,'Again'],[2,'Hard'],[3,'Good'],[4,'Easy']].map(([r,n])=>`<button class="rate r${r}" data-rate="${r}"><b>${n}</b><small>${ivlTxt(sched(s0,r).due-Date.now())}</small></button>`).join('');
  return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${ok===null?'':`<p class="chk ${ok?'ok':'no'}">${ok?'✓ Your letters match':'✗ You typed'} <span class="he">${esc(cur.typed)}</span></p>`}</div>
  <div class="rates">${rates}</div></div>
@@ -1610,7 +1675,8 @@ function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const
  if(cur)body=cardHTML();
  else{const now=Date.now();let next=Infinity;for(const c of all){const s=srs.cards[c.id];if(s&&s.due>now)next=Math.min(next,s.due)}
   body=`<div class="fc done"><h3>${all.length?'All done for now':'This deck is empty'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+'You can add more new cards, or change the deck below.':'Choose at least one form of Hebrew and one verb form in the deck settings.'}</p>${all.length?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}</div>`}
- return `<h2>Flashcards</h2>`+howto('Spaced repetition, as in Anki. Each card asks for one verb form; say or type it, show the answer, then rate yourself. Cards you find hard come back within minutes; ones you know are spaced out over days, then weeks. Progress is saved in this browser.')+
+ return `<div class="fchead"><h2>Flashcards</h2><label class="tgl"><input type="checkbox" role="switch" id="tType"${S.typing?' checked':''}><span class="track" aria-hidden="true"></span><span>Type my answers</span></label></div>`+howto('Spaced repetition, as in Anki. Each card asks for one verb form. Say it aloud — or switch on “Type my answers” to type it and have your letters checked — then show the answer and rate yourself. Cards you find hard come back within minutes; ones you know are spaced out over days, then weeks.')+
+ `<p class="savewhere" id="savewhere">${esc(saveWhere())}</p>`+
  `<div class="counts"><span class="cn new">${q.fresh.length} new</span><span class="cn lrn">${q.learn.length} learning</span><span class="cn due">${q.due.length} due</span><span class="cn tot">${all.length} cards in deck</span></div>
  ${body}
  <details class="deckset"${st.deckOpen||!all.length?' open':''}><summary>Deck settings${S.root?` — root <span class="he">${esc(S.root)}</span>`:''}</summary><div class="dsin">
@@ -1620,6 +1686,78 @@ function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const
  <label class="sel"><span>Root</span><select id="selRoot"><option value="">All roots</option>${roots.map(r=>`<option value="${esc(r)}"${S.root===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>
  <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
  <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`}
+
+/* ---------- account: keep progress in the viewer's Claude account ----------
+   On claude.ai the page can use the signed-in person's own private storage
+   (data/users/<id>/…, readable by nobody else, not even the page's owner).
+   Elsewhere (GitHub Pages, signed out) everything stays in localStorage.     */
+const ACC={state:'local',name:'',uid:null,db:null,last:0,msg:'',written:{},flushing:false,again:false,hiddenAt:0,retry:null};
+const SHARDS=4;
+const shardNames=()=>ORDER.flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
+const docRef=n=>ACC.db.doc('data/users/'+ACC.uid+'/'+n);
+const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)];
+const unpackS=a=>({ease:a[0]/100,ivl:a[1],reps:a[2],lapses:a[3],step:a[4]<0?null:a[4],due:a[5]*6e4,t:a[6]*6e4});
+function bodies(){const b={prefs:{v:1,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
+ for(const n of shardNames())b[n]={v:1,c:{}};
+ for(const id in srs.cards){const lk=id.slice(0,id.indexOf('|'));if(!L[lk])continue;b[`cards-${lk}-${fnv(id)%SHARDS}`].c[id.slice(lk.length+1)]=packS(srs.cards[id])}
+ return b}
+const newer=(a,b)=>{const ta=a.t||0,tb=b.t||0;if(ta!==tb)return ta>tb?a:b;const ra=(a.reps||0)+(a.lapses||0),rb=(b.reps||0)+(b.lapses||0);if(ra!==rb)return ra>rb?a:b;return (a.due||0)>=(b.due||0)?a:b};
+function mergeRemote(rem){const p=rem.prefs;
+ const resetAt=Math.max(srs.resetAt||0,(p&&p.resetAt)||0);srs.resetAt=resetAt;
+ if(p&&(p.prefsAt||0)>(st.prefsAt||0)){for(const k of ['nik','aff','gl'])if(typeof p[k]==='boolean')st[k]=p[k];if(p.set&&typeof p.set==='object')Object.assign(srs.set,p.set);st.prefsAt=p.prefsAt}
+ if(p&&p.day){if(p.day===srs.day){srs.newDone=Math.max(srs.newDone||0,p.newDone||0);srs.extra=Math.max(srs.extra||0,p.extra||0)}else if(p.day===today()){srs.day=p.day;srs.newDone=p.newDone||0;srs.extra=p.extra||0}}
+ const cards={};for(const id in srs.cards){const c=srs.cards[id];if((c.t||0)>=resetAt||!resetAt)cards[id]=c}
+ for(const n of shardNames()){const d=rem[n];if(!d||!d.c)continue;const lk=n.split('-')[1];
+  for(const k in d.c){const a=d.c[k];if(!Array.isArray(a)||a.length<7)continue;const r=unpackS(a);if(resetAt&&r.t<resetAt)continue;const id=lk+'|'+k;cards[id]=cards[id]?newer(cards[id],r):r}}
+ srs.cards=cards;saveLocal();saveSrsLocal();cardCache.k=''}
+function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';updateAcct()}
+function saveWhere(){return ACC.state==='synced'||ACC.state==='saving'?'Your progress is saved to your Claude account, so it follows you to any device.':ACC.state==='connecting'?'Checking your Claude account…':'Your progress is saved in this browser on this device.'}
+const agoTxt=t=>{const d=Date.now()-t;return d<6e4?'just now':d<36e5?Math.round(d/6e4)+' min ago':Math.round(d/36e5)+' h ago'};
+function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const S=ACC.state,init=(ACC.name||'').trim().charAt(0).toUpperCase();
+ sum.dataset.state=S;$('#av').textContent=init||'';$('#av').classList.toggle('hasi',!!init);$('#acctl').textContent=ACC.uid&&ACC.name?ACC.name.split(/\s+/)[0]:'Account';
+ const inClaude=!!(window.claude&&typeof window.claude.use==='function');
+ let h='';
+ if(S==='synced'||S==='saving')h=`<p class="aname"></p><p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your Claude account, so they follow you to any device where you open this page. Only you can see them.</p><button class="btn" id="syncNow">Sync now</button>`;
+ else if(S==='connecting')h=`<p class="astat">Checking your Claude account…</p><p>Until then, progress is saved in this browser.</p>`;
+ else if(S==='readonly')h=`<p class="aname"></p><p class="astat warn">Saved on this device only</p><p>You can use this page but not save to it, so your progress is kept in this browser. Ask the page’s owner to make you a Contributor to save it to your account.</p>`;
+ else if(S==='error')h=`<p class="aname"></p><p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p><p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><button class="btn" id="syncNow">Try again</button>`;
+ else h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device.</p><p>${inClaude?'Sign in to Claude to keep them in your account and use them on any device.':'To keep them in an account, open this page on claude.ai while signed in to Claude: progress then follows you to any device.'}</p>`;
+ menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||'Signed in';
+ const sw=$('#savewhere');if(sw)sw.textContent=saveWhere()}
+function accErr(e){const c=e&&e.code;
+ if(c==='invalid_argument'){ACC.readonly=true;setAcc('readonly');return}
+ if(c==='revoked'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){ACC.db=null;setAcc('local');return}
+ if(c==='quota_exceeded'){setAcc('error','Your account storage for this page is full');return}
+ setAcc('error','Couldn’t reach your account');clearTimeout(ACC.retry);ACC.retry=setTimeout(()=>{if(ACC.state==='error')queueSync()},30000)}
+let syncT=null;
+function queueSync(){if(!ACC.db||ACC.readonly)return;clearTimeout(syncT);syncT=setTimeout(flush,1500)}
+async function writeDoc(n,body){try{await docRef(n).set(body)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*1200));return docRef(n).set(body)}throw e}}
+async function flush(){if(!ACC.db||ACC.readonly)return;if(ACC.flushing){ACC.again=true;return}ACC.flushing=true;let wrote=false,failed=false;
+ try{const b=bodies();for(const n in b){const js=JSON.stringify(b[n]);if(ACC.written[n]===js)continue;
+   if(ACC.state!=='saving')setAcc('saving');try{await writeDoc(n,b[n]);ACC.written[n]=js;wrote=true}catch(e){failed=true;accErr(e);break}}}
+ finally{ACC.flushing=false}
+ if(!failed&&ACC.db&&!ACC.readonly){ACC.last=Date.now();setAcc('synced')}
+ if(ACC.again){ACC.again=false;queueSync()}}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
+async function pull(){const names=['prefs',...shardNames()];
+ const snaps=await withTimeout(Promise.all(names.map(n=>docRef(n).get())),10000);const rem={};
+ snaps.forEach((sn,i)=>{const n=names[i];if(sn&&sn.exists){const d=sn.data();rem[n]=d;ACC.written[n]=JSON.stringify(d)}else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:1,c:{}})});
+ const before=JSON.stringify([srs.cards,srs.set,st.nik,st.aff,st.gl]);mergeRemote(rem);
+ if(JSON.stringify([srs.cards,srs.set,st.nik,st.aff,st.gl])!==before){if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render()}}
+async function connectAccount(){
+ if(!(window.claude&&typeof window.claude.use==='function')){setAcc('local');return}
+ setAcc('connecting');
+ let db=null,user=null;
+ try{[db,user]=await withTimeout(Promise.all([window.claude.use('db'),window.claude.use('user')]),10000)}catch(e){}
+ if(!db||!user){setAcc('local');return}
+ let uid=null;try{uid=await user.id()}catch(e){}
+ if(!uid){setAcc('local');return}
+ try{const me=await user.me();ACC.name=(me&&me.name)||''}catch(e){}
+ ACC.db=db;ACC.uid=uid;
+ try{await pull()}catch(e){if(e&&e.code==='timeout'){ACC.db=null;setAcc('error','Couldn’t reach your account');return}accErr(e);if(!ACC.db)return}
+ setAcc('synced');flush()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ACC.hiddenAt=Date.now();if(ACC.db)flush();return}
+ if(ACC.db&&!ACC.readonly&&ACC.hiddenAt&&Date.now()-ACC.hiddenAt>60000&&!ACC.flushing)pull().catch(()=>{})});
 
 /* ---------- panel ---------- */
 function openPanel(html){$('#pbody').innerHTML=html;$('#panel').classList.add('open')}
@@ -1650,21 +1788,24 @@ function showTerm(k,only){const t=G[k];if(!t)return;
  $('#mbody').innerHTML=termDetail(k,only);m.hidden=false;document.body.style.overflow='hidden';$('#mbody').scrollTop=0;$('.mbox').scrollTop=0;$('#mx').focus()}
 
 /* ---------- main render ---------- */
-function render(){REG=[];document.body.dataset.lang=st.lang;const isT=st.lang==='terms',isC=st.lang==='cards';
+function render(){REG=[];const isT=st.lang==='terms',isV=st.lang==='verbs',isD=isT||isV,isC=st.lang==='cards';
+ let bl=st.lang;if(isV&&st.vr){const x=rootIndex().find(y=>y.r===st.vr);if(x)bl=curForm(x)}document.body.dataset.lang=bl;document.body.dataset.page=isD?'dict':isC?'cards':'lang';if(isT||(isV&&!st.vr))document.body.dataset.wide='';else delete document.body.dataset.wide;
  $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" aria-pressed="${st.lang===k}" data-lang="${k}" title="${esc(L[k].name)} · ${esc(L[k].heb)}"><span class="dot"></span>${esc(SHORT[k])}</button>`).join('');
- $('#dictb').setAttribute('aria-pressed',isT);$('#cardsb').setAttribute('aria-pressed',isC);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
- if(isT||isC){$('#views').innerHTML='';$('#main').innerHTML=isT?vTerms():vCards();$('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl;return}
+ $('#dictb').setAttribute('aria-pressed',isD);$('#cardsb').setAttribute('aria-pressed',isC);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
+ if(isD||isC){$('#views').innerHTML=isD?`<span class="vlang">Dictionary</span><button role="tab" aria-selected="${isV}" data-lang="verbs"><span class="lf">Verbs</span><span class="ls">Verbs</span></button><button role="tab" aria-selected="${isT}" data-lang="terms"><span class="lf">Grammar terms</span><span class="ls">Grammar terms</span></button>`:'';$('#main').innerHTML=isT?vTerms():isV?vVerbDict():vCards();updateAcct();$('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl;return}
  const lang=L[st.lang];
  $('#views').innerHTML=`<span class="vlang he">${esc(lang.heb)}</span>`+VIEWS.map(([k,n,sh])=>`<button role="tab" aria-selected="${st.view===k||(k==='weak'&&st.view==='derived')}" data-view="${k}"><span class="lf">${esc(n)}</span><span class="ls">${esc(sh)}</span></button>`).join('');
- $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,derived:vDerived,parts:vParts,roots:vRoots}[st.view]||vVerbs)(lang);
+ $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,derived:vDerived,parts:vParts}[st.view]||vVerbs)(lang);
  $('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl}
-function setHash(){const h=st.lang==='terms'||st.lang==='cards'?st.lang:st.lang+'-'+st.view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
-function fromHash(){const h=location.hash.slice(1);if(!h)return;if(h==='terms'||h==='cards'){st.lang=h;return}const[a,b]=h.split('-');if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
+const TOP=['terms','verbs','cards'];
+function setHash(){const h=TOP.includes(st.lang)?st.lang:st.lang+'-'+st.view;try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){}}
+function fromHash(){const h=location.hash.slice(1);if(!h)return;if(TOP.includes(h)){st.lang=h;if(h!=='cards')st.dtab=h;return}const[a,b]=h.split('-');
+ if(b==='roots'&&L[a]){st.lang='verbs';st.dtab='verbs';st.vfl=a;st.vr=null;return}if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
 fromHash();
 
-document.addEventListener('click',e=>{const dp=$('#disp');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
+document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(ac.open&&!e.target.closest('#acct'))ac.open=false;if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
  if(t.id==='mx'){closeModal();return}const d=t.dataset;
- if(d.lang){st.resetAsk=false;st.lang=d.lang;resetPanel();render();setHash();return}
+ if(d.lang){st.resetAsk=false;let l=d.lang;if(l==='dict'){if(st.lang==='verbs')st.vr=null;l=st.lang==='verbs'||st.lang==='terms'?st.lang:st.dtab||'verbs'}if(l==='verbs'||l==='terms')st.dtab=l;st.lang=l;resetPanel();render();setHash();return}
  if(d.view){resetPanel();st.view=d.view;render();setHash();return}
  if(d.bin){resetPanel();st.bin[st.lang]=+d.bin;render();return}
  if(d.gobin){st.bin[st.lang]=+d.gobin;st.view='verbs';render();setHash();scrollTo(0,0);return}
@@ -1675,44 +1816,50 @@ document.addEventListener('click',e=>{const dp=$('#disp');if(dp.open&&!e.target.
  if(d.term){showTerm(d.term,d.only);return}
  if(d.sub){const[k,v]=d.sub.split(':');st[k]=v;render();return}
  if(d.psec!==undefined){st.psec[st.lang]=+d.psec;render();return}
- if(d.rootOpen!==undefined){resetPanel();st.rsel[st.lang]=d.rootOpen||null;st.rbin=null;render();scrollTo(0,0);return}
+ if(d.vr!==undefined){resetPanel();st.vr=d.vr||null;st.vf=null;st.rbin=null;render();scrollTo(0,0);return}
+ if(d.vf){resetPanel();st.vf=d.vf;render();return}
+ if(d.vfl){st.vfl=d.vfl==='all'?null:d.vfl;render();return}
+ if(d.goverbs){resetPanel();st.vfl=d.goverbs;st.vr=null;st.lang='verbs';st.dtab='verbs';render();setHash();scrollTo(0,0);return}
  if(d.rbin){st.rbin=d.rbin;render();return}
- if(d.practise){resetPanel();const e=(RT[st.lang]||[]).find(x=>x.r===st.rsel[st.lang]);if(!e)return;srs.set.root=e.r;srs.set.forms=d.practise==='all'?ORDER.filter(l=>(RT[l]||[]).some(x=>x.r===e.r)):[st.lang];saveSrs();cur=null;st.lang='cards';render();setHash();scrollTo(0,0);return}
- if(d.rate){resetPanel();const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+d.rate);saveSrs();pickCard();render();scrollTo(0,0);return}
+ if(d.practise){resetPanel();const x=rootIndex().find(y=>y.r===st.vr);if(!x)return;const lk=curForm(x);srs.set.root=x.r;srs.set.forms=d.practise==='all'?ORDER.filter(l=>x.by[l]):[lk];saveSet();cur=null;st.lang='cards';render();setHash();scrollTo(0,0);return}
+ if(d.rate){resetPanel();const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+d.rate);saveSrs();pickCard();render();scrollTo(0,0);focusAns();return}
  if(d.more){srs.extra=(srs.extra||0)+10;saveSrs();cur=null;render();return}
  if(d.sayForm){try{const u=new SpeechSynthesisUtterance(d.sayForm);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(t.id==='fcshow'){cur.typed=($('#fcin')||{}).value||'';cur.shown=true;render();return}
- if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
+ if(t.id==='syncNow'){if(ACC.db){ACC.readonly=false;setAcc('saving');pull().then(flush,accErr)}else connectAccount();return}
+ if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
  if(d.tc){st.tc=d.tc;render();return}
- if(d.goterm){closeModal();st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
+ if(d.goterm){closeModal();st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.dtab='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
  if(d.say){try{const u=new SpeechSynthesisUtterance(d.say);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(d.copy){try{navigator.clipboard.writeText(d.copy).then(()=>{t.textContent='Copied'},()=>{})}catch(err){}return}
  if(t.id==='px'){$('#panel').classList.remove('open')}});
 document.addEventListener('input',e=>{
  if(e.target.id==='rootIn'){const v=e.target.value;if(parseRoot(v).length===3){st.root[st.lang+(st.bin[st.lang]||0)]=v;const pos=e.target.selectionStart;render();const i=$('#rootIn');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}}
- if(e.target.id==='rq'){st.rq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#rq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}
+ if(e.target.id==='vq'){st.vq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#vq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}
  if(e.target.id==='fcin'&&cur){cur.typed=e.target.value}
  if(e.target.id==='q'){st.q=e.target.value;const pos=e.target.selectionStart;render();const i=$('#q');i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}
+ if(e.target.id==='tType'){srs.set.typing=e.target.checked;saveSet();render();focusAns()}
  if(e.target.id==='tNik'){st.nik=e.target.checked;save();render()}
  if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
 document.addEventListener('keydown',e=>{
  if(st.lang==='cards'&&cur&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const inInput=e.target.id==='fcin',other=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!inInput;
   if(!cur.shown&&!other&&(e.key==='Enter'||(e.key===' '&&!inInput))){e.preventDefault();cur.typed=($('#fcin')||{}).value||cur.typed;cur.shown=true;render();return}
-  if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();const id=cur.c.id;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+e.key);saveSrs();pickCard();render();return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
+  if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();const id=cur.c.id;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+e.key);saveSrs();pickCard();render();focusAns();return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if($('#acct').open){$('#acct').open=false;$('#acctsum').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
- if(tg.id==='selRc'){st.rcls=tg.value;render();return}
- if(tg.dataset.sf){S.forms=ORDER.filter(l=>l===tg.dataset.sf?tg.checked:S.forms.includes(l));saveSrs();cur=null;render();return}
- if(tg.dataset.stk){const k=tg.dataset.stk;S.tk=tg.checked?[...new Set([...S.tk,k])]:S.tk.filter(x=>x!==k);saveSrs();cur=null;render();return}
- if(tg.id==='selScope'){S.scope=tg.value;saveSrs();cur=null;render();return}
- if(tg.id==='selRoot'){S.root=tg.value;saveSrs();cur=null;render();return}
- if(tg.id==='newPer'){S.newPerDay=Math.max(0,Math.min(500,+tg.value||0));saveSrs();cur=null;render();return}
+ if(tg.id==='selVt'){st.vty=tg.value;render();return}
+ if(tg.dataset.sf){S.forms=ORDER.filter(l=>l===tg.dataset.sf?tg.checked:S.forms.includes(l));saveSet();cur=null;render();return}
+ if(tg.dataset.stk){const k=tg.dataset.stk;S.tk=tg.checked?[...new Set([...S.tk,k])]:S.tk.filter(x=>x!==k);saveSet();cur=null;render();return}
+ if(tg.id==='selScope'){S.scope=tg.value;saveSet();cur=null;render();return}
+ if(tg.id==='selRoot'){S.root=tg.value;saveSet();cur=null;render();return}
+ if(tg.id==='newPer'){S.newPerDay=Math.max(0,Math.min(500,+tg.value||0));saveSet();cur=null;render();return}
 if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
 document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
-addEventListener('hashchange',()=>{fromHash();render()});
-render();
+addEventListener('hashchange',()=>{fromHash();render();setHash()});
+render();setHash();
+updateAcct();connectAccount();
 window.__engine={fill,parseRoot,parts,plain};
 }
 
