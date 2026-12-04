@@ -24,19 +24,18 @@ The **Dictionary** button opens two dictionaries:
 
 **Flashcards** (top bar) drill any form of any root with Anki-style spaced repetition (Again / Hard / Good / Easy). Decks can mix all four forms of Hebrew or focus on one root. A **Type my answers** switch adds an answer box whose letters are checked against the right form.
 
-## Accounts
+## Accounts (Sign in with Google)
 
-When the page is opened on claude.ai while signed in, flashcard progress, deck settings and display settings are kept in the viewer's own Claude account (the platform's private per-person storage, `data/users/<id>/…`, which nobody else can read), so they follow the viewer to any device. Progress is merged card by card, keeping the most recent review. Anywhere else — GitHub Pages, or signed out — everything is saved in the browser's local storage. The **Account** button in the top bar shows which applies.
+The **Account** button in the top bar signs in with Google (Firebase Authentication). Signed in, flashcard progress, deck settings and display settings are stored in Cloud Firestore at `users/<uid>/data/…`, which the security rules in `firestore.rules` let only that person read or write, so progress follows them to any device. Progress is merged card by card, keeping the most recent review; progress already in the browser is added to the account on first sign-in. Signed out, everything is saved in the browser's local storage.
 
-Roots live in `src/d_roots.js`. To add one, append an entry to the right list:
+The Firebase SDK (`fb.js`) is a local bundle of `firebase/app`, `firebase/auth` and `firebase/firestore/lite`, loaded only on the website. To set it up:
 
-```js
-{r:'כתב', m:{qal:'write', nifal:'be written'}, w:[['מִכְתָּב','letter']]}            // regular root
-{r:'למד', v:'a', m:{qal:'learn', piel:'teach'}}                                  // פַּתָּח in the future
-{r:'ירד', like:'ישב', m:{qal:'go down', hifil:'bring down'}, pp:{hifil:'הוֹ+רִיד יוֹ+רִיד מוֹ+רִיד'}}  // irregular
-```
+1. Create a project at console.firebase.google.com.
+2. Authentication → Sign-in method → enable **Google**; under Settings → Authorized domains add `rafidavidneville-code.github.io`.
+3. Firestore Database → create a database, then paste `firestore.rules` into its Rules tab and publish.
+4. Project settings → Your apps → add a Web app and copy its `firebaseConfig` into `src/d_fb.js`, then run `python3 build.py`.
 
-`like` names the irregular-class model root whose simple-pattern table the root follows; `pp` gives the main forms for patterns where the root changes shape; `rp` gives the root with a שׂ / שׁ dot when needed. Run `python3 build.py` afterwards and check the new tables.
+To rebuild `fb.js`: `npm i firebase esbuild`, then bundle an entry that re-exports `initializeApp`, `getAuth`, `GoogleAuthProvider`, `signInWithPopup`, `signOut`, `onAuthStateChanged`, `getFirestore`, `doc`, `getDoc` and `setDoc` with `esbuild --bundle --format=esm --minify`.
 
 ## Home-screen icon
 

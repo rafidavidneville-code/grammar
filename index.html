@@ -280,6 +280,13 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 .amenu .aname{font-weight:700;font-size:16px}
 .astat{font-weight:600;color:var(--mute)}.astat.ok{color:light-dark(#0b7a3b,#5fd08f)}.astat.warn{color:light-dark(#b0461c,#ff9a6c)}
 .amenu .btn{margin-top:2px}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.amenu .amail{color:var(--mute);font-size:14px;margin-top:-6px;word-break:break-all}
+.abtns{display:flex;gap:8px;flex-wrap:wrap}
+.gbtn{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0 16px 0 12px;border:1px solid #747775;border-radius:999px;background:#fff;color:#1f1f1f;font:500 15px/1 Roboto,system-ui,sans-serif;cursor:pointer;margin-top:4px}
+.gbtn:hover{background:#f8faff}.gbtn:focus-visible{outline:2px solid #4285f4;outline-offset:2px}
+.glogo{width:20px;height:20px;flex:none}
+
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .savewhere{font-size:14px;color:var(--mute);margin:-6px 0 12px}
 /* switch */
@@ -335,6 +342,14 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 <footer>Forms are standard paradigm forms of the kind printed in reference grammars; not every form of every בִּנְיָן is attested for every root in the ancient texts. Templates in the בִּנְיָן view are exact for strong (regular) roots; for any root with a guttural or weak letter, use the weak-root pages.</footer>
 </div>
 <div id="modal" hidden><div class="mbg"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="mx" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
+<script>
+/* Firebase web config for Google sign-in (Firebase console → Project settings →
+   Your apps → Web app → SDK setup and configuration). These values are public by
+   design; access to data is controlled by the Firestore security rules in
+   firestore.rules. Leave as null to keep progress in the browser only. */
+window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || null;
+
+</script>
 <script>
 window.GCATS={basics:'Building blocks',verbs:'Verb forms & tenses',voice:'Voice & בִּנְיָן meanings',nouns:'Nouns & determiners',particles:'Pronouns & particles',sounds:'Sounds & spelling'};
 /* t: term · h: Hebrew term · b: brief · c: category · L: forms of Hebrew it applies to · d: definition · en: English examples · x: Hebrew/Aramaic examples per form [pointed form, English] · n: extra note */
@@ -1626,7 +1641,7 @@ function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyan
 /* ---------- flashcards: spaced repetition ---------- */
 const SRS_KEY='hva-srs';
 const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',newPerDay:15,typing:false}};
- try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;Object.assign(o.set,x.set||{})}}catch(e){}return o})();
+ try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;o.owner=x.owner||'';Object.assign(o.set,x.set||{})}}catch(e){}return o})();
 const saveSrsLocal=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
 const saveSrs=()=>{saveSrsLocal();queueSync()};
 const saveSet=()=>{st.prefsAt=Date.now();saveLocal();saveSrs()};
@@ -1688,18 +1703,20 @@ function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const
  <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
  <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`}
 
-/* ---------- account: keep progress in the viewer's Claude account ----------
-   On claude.ai the page can use the signed-in person's own private storage
-   (data/users/<id>/…, readable by nobody else, not even the page's owner).
-   Elsewhere (GitHub Pages, signed out) everything stays in localStorage.     */
-const ACC={state:'local',name:'',uid:null,db:null,last:0,msg:'',written:{},flushing:false,again:false,hiddenAt:0,retry:null};
+/* ---------- account: Google sign-in (Firebase Auth + Firestore) ----------
+   Signed in, progress lives in Firestore at users/<uid>/data/<doc>, which the
+   security rules let only that user read or write. Signed out, on another
+   host, or before Firebase is configured, everything stays in localStorage.  */
+const FB_CFG=window.FIREBASE_CONFIG||null;
+const SITE_URL='https://rafidavidneville-code.github.io/grammar/';
+const SITE_HOSTS=['rafidavidneville-code.github.io','localhost','127.0.0.1'];
+const ACC={state:'local',name:'',email:'',photo:'',uid:null,store:null,fb:null,auth:null,last:0,msg:'',written:{},flushing:false,again:false,hiddenAt:0,retry:null};
 const SHARDS=4;
 const shardNames=()=>ORDER.flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
-const docRef=n=>ACC.db.doc('data/users/'+ACC.uid+'/'+n);
-const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)];
-const unpackS=a=>({ease:a[0]/100,ivl:a[1],reps:a[2],lapses:a[3],step:a[4]<0?null:a[4],due:a[5]*6e4,t:a[6]*6e4});
-function bodies(){const b={prefs:{v:1,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
- for(const n of shardNames())b[n]={v:1,c:{}};
+const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)].join(',');
+const unpackS=v=>{const a=Array.isArray(v)?v:String(v).split(',').map(Number);if(a.length<7||a.some(x=>!isFinite(x)))return null;return{ease:a[0]/100,ivl:a[1],reps:a[2],lapses:a[3],step:a[4]<0?null:a[4],due:a[5]*6e4,t:a[6]*6e4}};
+function bodies(){const b={prefs:{v:2,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
+ for(const n of shardNames())b[n]={v:2,c:{}};
  for(const id in srs.cards){const lk=id.slice(0,id.indexOf('|'));if(!L[lk])continue;b[`cards-${lk}-${fnv(id)%SHARDS}`].c[id.slice(lk.length+1)]=packS(srs.cards[id])}
  return b}
 const newer=(a,b)=>{const ta=a.t||0,tb=b.t||0;if(ta!==tb)return ta>tb?a:b;const ra=(a.reps||0)+(a.lapses||0),rb=(b.reps||0)+(b.lapses||0);if(ra!==rb)return ra>rb?a:b;return (a.due||0)>=(b.due||0)?a:b};
@@ -1707,58 +1724,75 @@ function mergeRemote(rem){const p=rem.prefs;
  const resetAt=Math.max(srs.resetAt||0,(p&&p.resetAt)||0);srs.resetAt=resetAt;
  if(p&&(p.prefsAt||0)>(st.prefsAt||0)){for(const k of ['nik','aff','gl'])if(typeof p[k]==='boolean')st[k]=p[k];if(p.set&&typeof p.set==='object')Object.assign(srs.set,p.set);st.prefsAt=p.prefsAt}
  if(p&&p.day){if(p.day===srs.day){srs.newDone=Math.max(srs.newDone||0,p.newDone||0);srs.extra=Math.max(srs.extra||0,p.extra||0)}else if(p.day===today()){srs.day=p.day;srs.newDone=p.newDone||0;srs.extra=p.extra||0}}
- const cards={};for(const id in srs.cards){const c=srs.cards[id];if((c.t||0)>=resetAt||!resetAt)cards[id]=c}
- for(const n of shardNames()){const d=rem[n];if(!d||!d.c)continue;const lk=n.split('-')[1];
-  for(const k in d.c){const a=d.c[k];if(!Array.isArray(a)||a.length<7)continue;const r=unpackS(a);if(resetAt&&r.t<resetAt)continue;const id=lk+'|'+k;cards[id]=cards[id]?newer(cards[id],r):r}}
+ const cards={};for(const id in srs.cards){const c=srs.cards[id];if(!resetAt||(c.t||0)>=resetAt)cards[id]=c}
+ for(const n of shardNames()){const d=rem[n];if(!d||!d.c||typeof d.c!=='object')continue;const lk=n.split('-')[1];
+  for(const k in d.c){const r=unpackS(d.c[k]);if(!r||(resetAt&&r.t<resetAt))continue;const id=lk+'|'+k;cards[id]=cards[id]?newer(cards[id],r):r}}
  srs.cards=cards;saveLocal();saveSrsLocal();cardCache.k=''}
 function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';updateAcct()}
-function saveWhere(){return ACC.state==='synced'||ACC.state==='saving'?'Your progress is saved to your Claude account, so it follows you to any device.':ACC.state==='connecting'?'Checking your Claude account…':'Your progress is saved in this browser on this device.'}
+const onSite=()=>SITE_HOSTS.includes(location.hostname);
+const synced=()=>ACC.state==='synced'||ACC.state==='saving';
+function saveWhere(){return synced()?'Your progress is saved to your Google account, so it follows you to any device.':ACC.state==='connecting'?'Checking your account…':'Your progress is saved in this browser on this device.'+(ACC.state==='out'?' Sign in with Google (top right) to keep it on any device.':'')}
 const agoTxt=t=>{const d=Date.now()-t;return d<6e4?'just now':d<36e5?Math.round(d/6e4)+' min ago':Math.round(d/36e5)+' h ago'};
-function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const S=ACC.state,init=(ACC.name||'').trim().charAt(0).toUpperCase();
- sum.dataset.state=S;$('#av').textContent=init||'';$('#av').classList.toggle('hasi',!!init);$('#acctl').textContent=ACC.uid&&ACC.name?ACC.name.split(/\s+/)[0]:'Account';
- const inClaude=!!(window.claude&&typeof window.claude.use==='function');
- let h='';
- if(S==='synced'||S==='saving')h=`<p class="aname"></p><p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your Claude account, so they follow you to any device where you open this page. Only you can see them.</p><button class="btn" id="syncNow">Sync now</button>`;
- else if(S==='connecting')h=`<p class="astat">Checking your Claude account…</p><p>Until then, progress is saved in this browser.</p>`;
- else if(S==='readonly')h=`<p class="aname"></p><p class="astat warn">Saved on this device only</p><p>You can use this page but not save to it, so your progress is kept in this browser. Ask the page’s owner to make you a Contributor to save it to your account.</p>`;
- else if(S==='error')h=`<p class="aname"></p><p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p><p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><button class="btn" id="syncNow">Try again</button>`;
- else h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device.</p><p>${inClaude?'Sign in to Claude to keep them in your account and use them on any device.':'To keep them in an account, open this page on claude.ai while signed in to Claude: progress then follows you to any device.'}</p>${inClaude?'':'<p><a class="btn" href="https://claude.ai/artifact/DgELq5oDEeJMgkgm4ysdtT" target="_blank" rel="noopener">Open on claude.ai ↗</a></p>'}`;
- menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||'Signed in';
+const GLOGO='<svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const S=ACC.state,init=(ACC.name||ACC.email||'').trim().charAt(0).toUpperCase();
+ sum.dataset.state=S;const av=$('#av');av.textContent='';av.classList.toggle('hasi',!!(ACC.uid&&(init||ACC.photo)));
+ if(ACC.uid&&/^https:\/\/[^\s"'<>()]+$/.test(ACC.photo)){const im=document.createElement('img');im.src=ACC.photo;im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();av.textContent=init};av.appendChild(im)}else if(ACC.uid)av.textContent=init;
+ $('#acctl').textContent=ACC.uid&&ACC.name?ACC.name.split(/\s+/)[0]:'Account';
+ const who='<p class="aname"></p><p class="amail"></p>';let h='';
+ if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept with your Google account, so they follow you to any device where you sign in. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
+ else if(S==='connecting')h=`<p class="astat">Checking your account…</p><p>Until then, progress is saved in this browser.</p>`;
+ else if(S==='error')h=who+`<p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p><p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><div class="abtns"><button class="btn" id="syncNow">Try again</button><button class="btn" id="gOut">Sign out</button></div>`;
+ else if(S==='out')h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. Sign in to keep them with your Google account and use them on any device.</p>${ACC.msg?`<p class="astat warn">${esc(ACC.msg)}</p>`:''}<button class="gbtn" id="gIn">${GLOGO}<span>Sign in with Google</span></button>`;
+ else if(S==='elsewhere')h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser. To sign in with Google and keep them on any device, use the website.</p><p><a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the website ↗</a></p>`;
+ else h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser on this device.</p>`;
+ menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||'Signed in';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.email||'';
  const sw=$('#savewhere');if(sw)sw.textContent=saveWhere()}
-function accErr(e){const c=e&&e.code;
- if(c==='invalid_argument'){ACC.readonly=true;setAcc('readonly');return}
- if(c==='revoked'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){ACC.db=null;setAcc('local');return}
- if(c==='quota_exceeded'){setAcc('error','Your account storage for this page is full');return}
+function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');
+ if(c==='permission-denied'||c==='unauthenticated'){setAcc('error','Your account refused the save (permission denied)');return}
+ if(c==='resource-exhausted'){setAcc('error','Today’s storage limit was reached — saving in this browser for now');return}
+ if(c==='invalid-argument'){setAcc('error','The save was rejected as too large');return}
  setAcc('error','Couldn’t reach your account');clearTimeout(ACC.retry);ACC.retry=setTimeout(()=>{if(ACC.state==='error')queueSync()},30000)}
 let syncT=null;
-function queueSync(){if(!ACC.db||ACC.readonly)return;clearTimeout(syncT);syncT=setTimeout(flush,1500)}
-async function writeDoc(n,body){try{await docRef(n).set(body)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*1200));return docRef(n).set(body)}throw e}}
-async function flush(){if(!ACC.db||ACC.readonly)return;if(ACC.flushing){ACC.again=true;return}ACC.flushing=true;let wrote=false,failed=false;
+function queueSync(){if(!ACC.store)return;clearTimeout(syncT);syncT=setTimeout(flush,1500)}
+const transient=e=>/unavailable|deadline-exceeded|aborted|network/.test(String((e&&e.code)||''));
+async function writeDoc(store,n,body){try{await store.set(n,body)}catch(e){if(transient(e)){await new Promise(r=>setTimeout(r,800+Math.random()*1200));return store.set(n,body)}throw e}}
+async function flush(){if(!ACC.store)return;if(ACC.flushing){ACC.again=true;return}ACC.flushing=true;let failed=false;const uid=ACC.uid,store=ACC.store;
  try{const b=bodies();for(const n in b){const js=JSON.stringify(b[n]);if(ACC.written[n]===js)continue;
-   if(ACC.state!=='saving')setAcc('saving');try{await writeDoc(n,b[n]);ACC.written[n]=js;wrote=true}catch(e){failed=true;accErr(e);break}}}
+   if(ACC.state!=='saving')setAcc('saving');try{await writeDoc(store,n,b[n]);if(ACC.uid!==uid)return;ACC.written[n]=js}catch(e){failed=true;if(ACC.uid===uid)accErr(e);break}}}
  finally{ACC.flushing=false}
- if(!failed&&ACC.db&&!ACC.readonly){ACC.last=Date.now();setAcc('synced')}
+ if(!failed&&ACC.store&&ACC.uid===uid){ACC.last=Date.now();setAcc('synced')}
  if(ACC.again){ACC.again=false;queueSync()}}
-const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
-async function pull(){const names=['prefs',...shardNames()];
- const snaps=await withTimeout(Promise.all(names.map(n=>docRef(n).get())),10000);const rem={};
- snaps.forEach((sn,i)=>{const n=names[i];if(sn&&sn.exists){const d=sn.data();rem[n]=d;ACC.written[n]=JSON.stringify(d)}else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:1,c:{}})});
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'deadline-exceeded'}),ms))]);
+async function pull(){const names=['prefs',...shardNames()],uid=ACC.uid;
+ const snaps=await withTimeout(Promise.all(names.map(n=>ACC.store.get(n))),15000);if(ACC.uid!==uid)return;const rem={};
+ snaps.forEach((sn,i)=>{const n=names[i];if(sn&&sn.exists){const d=sn.data();rem[n]=d;ACC.written[n]=JSON.stringify(d)}else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:2,c:{}})});
  const before=JSON.stringify([srs.cards,srs.set,st.nik,st.aff,st.gl]);mergeRemote(rem);
  if(JSON.stringify([srs.cards,srs.set,st.nik,st.aff,st.gl])!==before){if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render()}}
-async function connectAccount(){
- if(!(window.claude&&typeof window.claude.use==='function')){setAcc('local');return}
+async function signedIn(u){const m=ACC.fb;
+ ACC.uid=u.uid;ACC.name=u.displayName||'';ACC.email=u.email||'';ACC.photo=u.photoURL||'';ACC.written={};
+ const fs=m.getFirestore(ACC.app),ref=n=>m.doc(fs,'users',u.uid,'data',n);
+ ACC.store={get:async n=>{const s=await m.getDoc(ref(n));return{exists:s.exists(),data:()=>s.data()}},set:(n,b)=>m.setDoc(ref(n),b)};
+ // progress in this browser that belongs to a different account is not merged into this one
+ if(srs.owner&&srs.owner!==u.uid){srs.cards={};srs.newDone=0;srs.extra=0;srs.resetAt=0;st.prefsAt=0}
  setAcc('connecting');
- let db=null,user=null;
- try{[db,user]=await withTimeout(Promise.all([window.claude.use('db'),window.claude.use('user')]),10000)}catch(e){}
- if(!db||!user){setAcc('local');return}
- let uid=null;try{uid=await user.id()}catch(e){}
- if(!uid){setAcc('local');return}
- try{const me=await user.me();ACC.name=(me&&me.name)||''}catch(e){}
- ACC.db=db;ACC.uid=uid;
- try{await pull()}catch(e){if(e&&e.code==='timeout'){ACC.db=null;setAcc('error','Couldn’t reach your account');return}accErr(e);if(!ACC.db)return}
- setAcc('synced');flush()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){ACC.hiddenAt=Date.now();if(ACC.db)flush();return}
- if(ACC.db&&!ACC.readonly&&ACC.hiddenAt&&Date.now()-ACC.hiddenAt>60000&&!ACC.flushing)pull().catch(()=>{})});
+ try{await pull()}catch(e){if(ACC.uid===u.uid)accErr(e);return}
+ if(ACC.uid!==u.uid)return;
+ srs.owner=u.uid;saveSrsLocal();if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render();setAcc('synced');flush()}
+function signedOut(msg){clearTimeout(syncT);ACC.uid=null;ACC.store=null;ACC.name=ACC.email=ACC.photo='';ACC.written={};setAcc('out',msg)}
+async function initAccount(){
+ if(!FB_CFG){setAcc('local');return}
+ if(!onSite()){setAcc('elsewhere');return}
+ setAcc('connecting');
+ try{const m=await import('./fb.js');ACC.fb=m;ACC.app=m.initializeApp(FB_CFG);ACC.auth=m.getAuth(ACC.app);
+  m.onAuthStateChanged(ACC.auth,u=>{if(u){if(u.uid!==ACC.uid)signedIn(u)}else signedOut()})}
+ catch(e){setAcc('local')}}
+function googleSignIn(){const m=ACC.fb;if(!m||!ACC.auth)return;ACC.msg='';
+ const p=new m.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+ m.signInWithPopup(ACC.auth,p).catch(e=>{const c=(e&&e.code)||'';
+  if(/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c))return;
+  setAcc('out',/popup-blocked/.test(c)?'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.':/unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/network/.test(c)?'No connection — try again when you’re online.':'Sign-in didn’t work. Please try again.')})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ACC.hiddenAt=Date.now();if(ACC.store)flush();return}
+ if(ACC.store&&ACC.hiddenAt&&Date.now()-ACC.hiddenAt>60000&&!ACC.flushing)pull().catch(()=>{})});
 
 /* ---------- panel ---------- */
 function openPanel(html){$('#pbody').innerHTML=html;$('#panel').classList.add('open')}
@@ -1827,7 +1861,9 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(d.more){srs.extra=(srs.extra||0)+10;saveSrs();cur=null;render();return}
  if(d.sayForm){try{const u=new SpeechSynthesisUtterance(d.sayForm);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(t.id==='fcshow'){cur.typed=($('#fcin')||{}).value||'';cur.shown=true;render();return}
- if(t.id==='syncNow'){if(ACC.db){ACC.readonly=false;setAcc('saving');pull().then(flush,accErr)}else connectAccount();return}
+ if(t.id==='syncNow'){if(ACC.store){setAcc('saving');pull().then(flush,accErr)}return}
+ if(t.id==='gIn'){googleSignIn();return}
+ if(t.id==='gOut'){$('#acct').open=false;if(ACC.fb&&ACC.auth){clearTimeout(syncT);(async()=>{try{await flush()}catch(e){}ACC.fb.signOut(ACC.auth).catch(()=>{})})()}return}
  if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
  if(d.tc){st.tc=d.tc;render();return}
@@ -1860,7 +1896,7 @@ if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'
 document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
 addEventListener('hashchange',()=>{fromHash();render();setHash()});
 render();setHash();
-updateAcct();connectAccount();
+updateAcct();initAccount();
 window.__engine={fill,parseRoot,parts,plain};
 }
 
