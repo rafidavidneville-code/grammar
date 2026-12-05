@@ -371,7 +371,7 @@ function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const
   <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
  <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`+myDecksHTML()}
 
-/* ---------- account: email sign-in link (Firebase Auth + Firestore) ----------
+/* ---------- account: email and password (Firebase Auth + Firestore) ----------
    Signed in, progress lives in Firestore at users/<uid>/data/<doc>, which the
    security rules let only that user read or write. Signed out, on another
    host, or before Firebase is configured, everything stays in localStorage.  */
@@ -399,24 +399,27 @@ function mergeRemote(rem){const p=rem.prefs;
 function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';updateAcct()}
 const onSite=()=>SITE_HOSTS.includes(location.hostname);
 const synced=()=>ACC.state==='synced'||ACC.state==='saving';
-function saveWhere(){return synced()?'Your progress is saved to your account, so it follows you to any device where you sign in.':ACC.state==='connecting'?'Checking your account…':'Your progress is saved in this browser on this device.'+(ACC.state==='out'?' Sign in with your email address (top right) to keep it on any device.':'')}
+function saveWhere(){return synced()?'Your progress is saved to your account, so it follows you to any device where you sign in.':ACC.state==='connecting'?'Checking your account…':'Your progress is saved in this browser on this device.'+(ACC.state==='out'?' Sign in (top right) to keep it on any device.':'')}
 const agoTxt=t=>{const d=Date.now()-t;return d<6e4?'just now':d<36e5?Math.round(d/6e4)+' min ago':Math.round(d/36e5)+' h ago'};
-function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const ei=$('#eIn'),keep=ei?{v:ei.value,f:document.activeElement===ei}:null;const S=ACC.state,init=(ACC.name||ACC.email||'').trim().charAt(0).toUpperCase();
+function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const keep={};menu.querySelectorAll('input[id]').forEach(i=>keep[i.id]={v:i.value,f:document.activeElement===i});const S=ACC.state,init=(ACC.name||ACC.email||'').trim().charAt(0).toUpperCase();
  sum.dataset.state=S;const av=$('#av');av.textContent='';av.classList.toggle('hasi',!!(ACC.uid&&(init||ACC.photo)));
  if(ACC.uid&&/^https:\/\/[^\s"'<>()]+$/.test(ACC.photo)){const im=document.createElement('img');im.src=ACC.photo;im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();av.textContent=init};av.appendChild(im)}else if(ACC.uid)av.textContent=init;
  $('#acctl').textContent=ACC.uid?(ACC.name?ACC.name.split(/\s+/)[0]:(ACC.email||'').split('@')[0].slice(0,14)||'Account'):'Account';
  const who='<p class="aname"></p><p class="amail"></p>';let h='';
- if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your account, so they follow you to any device where you sign in with this email address. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
+ if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your account, so they follow you to any device where you sign in. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
  else if(S==='connecting')h=`<p class="astat">Checking your account…</p><p>Until then, progress is saved in this browser.</p>`;
  else if(S==='error')h=who+`<p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p><p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><div class="abtns"><button class="btn" id="syncNow">Try again</button><button class="btn" id="gOut">Sign out</button></div>`;
- else if(S==='out'){const warn=ACC.msg?`<p class="astat warn" role="alert">${esc(ACC.msg)}</p>`:'';
-  if(ACC.sent)h=`<p class="astat ok">✓ Sign-in link sent</p><p>We emailed a link to <b class="sentto"></b>. Open it on this device to finish signing in. It can take a minute to arrive — check your spam folder too.</p>${warn}<button class="btn" id="eAgain">Use a different email</button>`;
-  else if(ACC.needEmail)h=`<p class="astat">Finish signing in</p><p>You opened a sign-in link. Enter the email address it was sent to.</p>${warn}<div class="eform"><input id="eIn" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" data-enter="eFinish" aria-label="Email address"><button class="btn pri" id="eFinish">Sign in</button></div>`;
-  else h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. Sign in with your email address to keep them in an account and use them on any device.</p>${warn}<div class="eform"><input id="eIn" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" data-enter="eSend" aria-label="Email address"><button class="btn pri" id="eSend">Email me a link</button></div><p class="ahint">No password: we email you a one-time sign-in link. You stay signed in on this device.</p>`}
+ else if(S==='out'){const up=ACC.amode==='up',warn=ACC.msg?`<p class="astat warn" role="alert">${esc(ACC.msg)}</p>`:'',note=ACC.note?`<p class="astat ok" role="status">${esc(ACC.note)}</p>`:'';
+  h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. ${up?'Create an account':'Sign in'} to keep them and use them on any device.</p>
+  <div class="seg atabs" role="tablist" aria-label="Account"><button type="button" role="tab" aria-selected="${!up}" data-amode="in">Sign in</button><button type="button" role="tab" aria-selected="${up}" data-amode="up">Create account</button></div>
+  <form id="aform" class="aform" novalidate><label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="${up?'email':'username'}" inputmode="email" placeholder="you@example.com" required>
+  <label for="aPass">Password</label><input id="aPass" name="password" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'At least 6 characters':''}" minlength="6" required>
+  ${warn}${note}<button class="btn pri" id="aSubmit" type="submit"${ACC.busy?' disabled':''}>${ACC.busy?(up?'Creating…':'Signing in…'):(up?'Create account':'Sign in')}</button>
+  ${up?'':'<button type="button" class="linkbtn" id="aForgot">Forgot your password?</button>'}</form>`}
  else if(S==='elsewhere')h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser. To sign in with your email address and keep them on any device, use the website.</p><p><a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the website ↗</a></p>`;
  else h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser on this device.</p>`;
- menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';const sto=menu.querySelector('.sentto');if(sto)sto.textContent=ACC.sent||'';
- const ni=$('#eIn');if(ni&&keep){ni.value=keep.v;if(keep.f)ni.focus()}
+ menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';
+ for(const id in keep){const i=$('#'+id);if(i){i.value=keep[id].v;if(keep[id].f)i.focus()}}
  const sw=$('#savewhere');if(sw)sw.textContent=saveWhere()}
 function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');
  if(c==='permission-denied'||c==='unauthenticated'){setAcc('error','Your account refused the save (permission denied)');return}
@@ -449,30 +452,28 @@ async function signedIn(u){const m=ACC.fb;
  try{await pull()}catch(e){if(ACC.uid===u.uid)accErr(e);return}
  if(ACC.uid!==u.uid)return;
  srs.owner=u.uid;saveSrsLocal();if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render();setAcc('synced');flush()}
-function signedOut(msg){clearTimeout(syncT);ACC.uid=null;ACC.store=null;ACC.name=ACC.email=ACC.photo='';ACC.written={};setAcc('out',msg)}
+function signedOut(msg){clearTimeout(syncT);ACC.busy=false;ACC.uid=null;ACC.store=null;ACC.name=ACC.email=ACC.photo='';ACC.written={};setAcc('out',msg)}
 async function initAccount(){
  if(!FB_CFG){setAcc('local');return}
  if(!onSite()){setAcc('elsewhere');return}
  setAcc('connecting');
  try{const m=await import('./fb.js');ACC.fb=m;ACC.app=m.initializeApp(FB_CFG);ACC.auth=m.getAuth(ACC.app);
-  if(m.isSignInWithEmailLink(ACC.auth,location.href)){let em='';try{em=localStorage.getItem(EKEY)||''}catch(e){}
-   ACC.linkUrl=location.href;cleanUrl();if(em)finishLink(em);else{ACC.needEmail=true;setTimeout(()=>{$('#acct').open=true;const i=$('#eIn');if(i)i.focus()},300)}}
   m.onAuthStateChanged(ACC.auth,u=>{if(u){if(u.uid!==ACC.uid)signedIn(u)}else signedOut(ACC.state==='out'?ACC.msg:'')})}
  catch(e){setAcc('local')}}
-const EKEY='hva-signin-email';
-const cleanUrl=()=>{try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}};
 const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const authMsg=c=>/invalid-email/.test(c)?'That email address doesn’t look right.':/operation-not-allowed/.test(c)?'Email sign-in isn’t switched on for this site yet.':/quota-exceeded/.test(c)?'Today’s limit of sign-in emails has been reached. Please try again tomorrow.':/too-many-requests/.test(c)?'Too many attempts. Wait a few minutes and try again.':/unauthorized-continue-uri|unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/invalid-action-code|expired-action-code/.test(c)?'This sign-in link has expired or was already used. Ask for a new one.':/network/.test(c)?'No connection — try again when you’re online.':'Sign-in didn’t work. Please try again.';
-function sendLink(){const m=ACC.fb,i=$('#eIn');if(!m||!ACC.auth||!i)return;const em=i.value.trim();
- if(!okEmail(em)){ACC.msg='Enter your email address, like name@example.com.';updateAcct();return}
- ACC.msg='';const b=$('#eSend');if(b){b.disabled=true;b.textContent='Sending…'}
- m.sendSignInLinkToEmail(ACC.auth,em,{url:location.origin+location.pathname,handleCodeInApp:true})
-  .then(()=>{try{localStorage.setItem(EKEY,em)}catch(e){}ACC.sent=em;setAcc('out')})
+const authMsg=c=>/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'That email and password don’t match an account. Check them, or create an account.':/email-already-in-use/.test(c)?'There’s already an account with that email. Sign in instead.':/weak-password|password-does-not-meet/.test(c)?'Choose a password of at least 6 characters.':/invalid-email|missing-email/.test(c)?'That email address doesn’t look right.':/operation-not-allowed/.test(c)?'Email sign-in isn’t switched on for this site yet.':/too-many-requests/.test(c)?'Too many attempts. Wait a few minutes and try again.':/user-disabled/.test(c)?'This account has been turned off.':/quota-exceeded/.test(c)?'Today’s limit of emails has been reached. Please try again tomorrow.':/unauthorized-continue-uri|unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/network/.test(c)?'No connection — try again when you’re online.':'That didn’t work. Please try again.';
+function accSubmit(){const m=ACC.fb;if(!m||!ACC.auth||ACC.busy)return;const em=($('#aEmail')||{}).value||'',pw=($('#aPass')||{}).value||'',up=ACC.amode==='up';
+ ACC.note='';if(!okEmail(em.trim())){ACC.msg='Enter your email address, like name@example.com.';updateAcct();$('#aEmail').focus();return}
+ if(!pw||(up&&pw.length<6)){ACC.msg=up?'Choose a password of at least 6 characters.':'Enter your password.';updateAcct();$('#aPass').focus();return}
+ ACC.msg='';ACC.busy=true;updateAcct();
+ (up?m.createUserWithEmailAndPassword:m.signInWithEmailAndPassword)(ACC.auth,em.trim(),pw)
+  .then(()=>{ACC.busy=false;ACC.amode='in'})
+  .catch(e=>{ACC.busy=false;setAcc('out',authMsg((e&&e.code)||''));const p=$('#aPass');if(p){p.value='';p.focus()}})}
+function accForgot(){const m=ACC.fb;if(!m||!ACC.auth)return;const em=(($('#aEmail')||{}).value||'').trim();ACC.note='';
+ if(!okEmail(em)){ACC.msg='Type your email address above, then tap “Forgot your password?” again.';updateAcct();$('#aEmail').focus();return}
+ m.sendPasswordResetEmail(ACC.auth,em,{url:location.origin+location.pathname})
+  .then(()=>{ACC.msg='';ACC.note=`If there’s an account for ${em}, a link to choose a new password is on its way. Check your spam folder too.`;updateAcct()})
   .catch(e=>{setAcc('out',authMsg((e&&e.code)||''))})}
-function finishLink(em){const m=ACC.fb;if(!m||!ACC.auth||!ACC.linkUrl)return;setAcc('connecting');
- m.signInWithEmailLink(ACC.auth,em,ACC.linkUrl)
-  .then(()=>{try{localStorage.removeItem(EKEY)}catch(e){}ACC.linkUrl=null;ACC.needEmail=false;ACC.sent=''})
-  .catch(e=>{const c=(e&&e.code)||'';ACC.needEmail=/invalid-email|user-mismatch/.test(c);if(!ACC.needEmail)ACC.linkUrl=null;ACC.sent='';setAcc('out',/invalid-email|user-mismatch/.test(c)?'That isn’t the address the link was sent to.':authMsg(c))})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ACC.hiddenAt=Date.now();if(ACC.store)flush();return}
  if(ACC.store&&ACC.hiddenAt&&Date.now()-ACC.hiddenAt>60000&&!ACC.flushing)pull().catch(()=>{})});
 
@@ -556,9 +557,8 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(t.id==='fcshow'){cur.typed=($('#fcin')||{}).value||'';cur.shown=true;render();return}
  if(deckClick(t,d))return;
  if(t.id==='syncNow'){if(ACC.store){setAcc('saving');pull().then(flush,accErr)}return}
- if(t.id==='eSend'){sendLink();return}
- if(t.id==='eFinish'){const i=$('#eIn'),em=i?i.value.trim():'';if(!okEmail(em)){ACC.msg='Enter your email address, like name@example.com.';updateAcct();return}finishLink(em);return}
- if(t.id==='eAgain'){ACC.sent='';ACC.msg='';try{localStorage.removeItem(EKEY)}catch(e){}updateAcct();const i=$('#eIn');if(i)i.focus();return}
+ if(d.amode){ACC.amode=d.amode;ACC.msg='';ACC.note='';updateAcct();const i=$('#aEmail');if(i)i.focus();return}
+ if(t.id==='aForgot'){accForgot();return}
  if(t.id==='gOut'){$('#acct').open=false;if(ACC.fb&&ACC.auth){clearTimeout(syncT);(async()=>{try{await flush()}catch(e){}ACC.fb.signOut(ACC.auth).catch(()=>{})})()}return}
  if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
@@ -582,6 +582,7 @@ document.addEventListener('keydown',e=>{
   if(!cur.shown&&!other&&(e.key==='Enter'||(e.key===' '&&!inInput))){e.preventDefault();cur.typed=($('#fcin')||{}).value||cur.typed;cur.shown=true;render();return}
   if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();const id=cur.c.id;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+e.key);saveSrs();pickCard();render();focusAns();return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if($('#acct').open){$('#acct').open=false;$('#acctsum').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+document.addEventListener('submit',e=>{if(e.target.id==='aform'){e.preventDefault();accSubmit()}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
  if(tg.dataset.deckroot){if(st.vr)deckSet(tg.dataset.deckroot,[st.vr],tg.checked);st.deckAddOpen=true;render();return}
  if(tg.dataset.addroot!==undefined&&tg.value){deckSet(tg.dataset.addroot,[tg.value],true);st.myDecksOpen=true;render();return}
