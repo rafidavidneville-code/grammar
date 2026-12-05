@@ -283,9 +283,10 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .amenu .amail{color:var(--mute);font-size:14px;margin-top:-6px;word-break:break-all}
 .abtns{display:flex;gap:8px;flex-wrap:wrap}
-.gbtn{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0 16px 0 12px;border:1px solid #747775;border-radius:999px;background:#fff;color:#1f1f1f;font:500 15px/1 Roboto,system-ui,sans-serif;cursor:pointer;margin-top:4px}
-.gbtn:hover{background:#f8faff}.gbtn:focus-visible{outline:2px solid #4285f4;outline-offset:2px}
-.glogo{width:20px;height:20px;flex:none}
+.dmenu .eform input,.dmenu .dknew input{width:auto;height:auto;accent-color:auto}
+.eform{display:flex;gap:6px;margin:4px 0 6px}.eform input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.eform .btn.pri{padding:8px 14px;min-height:44px;white-space:nowrap}
+.ahint{font-size:13px!important;color:var(--mute)}
 
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .savewhere{font-size:14px;color:var(--mute);margin:-6px 0 12px}
@@ -312,6 +313,42 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 .fswl{font-size:14px;color:var(--mute);font-weight:500}
 .fsw .seg{margin:0}.fsw .seg button{display:inline-flex;align-items:center;gap:6px}
 .fsone{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+
+/* study decks */
+.deckadd{position:relative;display:inline-block}
+.deckadd>summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer}
+.deckadd>summary::-webkit-details-marker{display:none}
+.deckadd>summary.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.deckadd[open]>summary{background:var(--soft)}
+.dkmenu{box-sizing:border-box;width:min(320px,calc(100vw - 40px));min-width:0;padding:10px 14px}
+.dkmenu>.dknew:first-child{border-top:0;margin-top:0;padding-top:0}
+@media(max-width:700px){.deckadd .dkmenu{inset-inline-end:auto;inset-inline-start:0}}
+.deckadd.bulk .dkmenu{inset-inline-end:auto;inset-inline-start:0}
+.dkh{margin:2px 0 6px;color:var(--mute);font-size:14px}
+.dkmenu label,.dkrow{display:flex;gap:10px;align-items:center;min-height:44px;width:100%;cursor:pointer}
+.dkrow{background:none;border:0;border-radius:8px;padding:0 6px;margin:0 -6px;width:calc(100% + 12px);font:inherit;color:var(--ink);text-align:start}
+.dkrow:hover{background:var(--soft)}
+.dkn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dkmenu small,.dkname small{color:var(--mute);font-size:13px}
+.dknew{display:flex;gap:6px;margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
+.dknew input,.dkt input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.vbar .count{margin:0}
+.flash{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:15px;margin:0 0 10px}
+.indeck{font-size:12px;font-weight:600;color:var(--acc);margin-inline-start:auto;margin-inline-end:6px;white-space:nowrap}
+.studyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.studyrow .sel{color:var(--ink);font-weight:600}
+.dk{border-top:1px solid var(--line);padding:12px 0}
+.dkt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.dkname{display:flex;align-items:baseline;gap:8px;min-width:0}.dkname b{font-size:17px}
+.dkbtns{display:flex;gap:6px;flex-wrap:wrap}.dkbtns .btn.pri{padding:6px 16px;min-height:40px}
+.dkbtns .btn[disabled]{opacity:.45;cursor:default}
+.rchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.rchip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);overflow:hidden}
+.rchip button{background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;min-height:36px}
+.rchip .he{font-size:19px;padding:0 4px 0 12px}
+.rchip .x{color:var(--mute);font-size:18px;padding:0 10px 0 6px}.rchip .x:hover{color:var(--ink)}
+.addroot{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px dashed var(--line);border-radius:999px;padding:6px 10px;min-height:36px;max-width:100%}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

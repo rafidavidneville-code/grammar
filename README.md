@@ -22,20 +22,22 @@ The **Dictionary** button opens two dictionaries:
 - **Verbs** — every root on the site, unpointed, with coloured dots showing which forms of Hebrew use it. Filter by form and by type (regular, irregular, or a single weak class), or search by root or English meaning. A root opens its full conjugation in every pattern it uses (with command and infinitive), the irregular forms highlighted, the words built from it, and a switch between the forms of Hebrew that have it.
 - **Grammar terms** — every grammar term with its Hebrew name and a one-line meaning; tap for the full explanation with English and pointed Hebrew examples.
 
-**Flashcards** (top bar) drill any form of any root with Anki-style spaced repetition (Again / Hard / Good / Easy). Decks can mix all four forms of Hebrew or focus on one root. A **Type my answers** switch adds an answer box whose letters are checked against the right form.
+**Flashcards** (top bar) drill any form of any root with Anki-style spaced repetition (Again / Hard / Good / Easy). Practise all verbs, one root, or your own **study decks**: named lists of roots. Add a root to a deck from its page in the verb dictionary (**Add to deck**), add every root matching the dictionary's filters at once, or manage decks (add, remove, rename, delete) under **My study decks** on the Flashcards page. The forms of Hebrew and verb forms tested come from the deck settings. A **Type my answers** switch adds an answer box whose letters are checked against the right form.
 
-## Accounts (Sign in with Google)
+## Accounts (sign in by email)
 
-The **Account** button in the top bar signs in with Google (Firebase Authentication). Signed in, flashcard progress, deck settings and display settings are stored in Cloud Firestore at `users/<uid>/data/…`, which the security rules in `firestore.rules` let only that person read or write, so progress follows them to any device. Progress is merged card by card, keeping the most recent review; progress already in the browser is added to the account on first sign-in. Signed out, everything is saved in the browser's local storage.
+The **Account** button in the top bar signs in with an email address: Firebase Authentication emails a one-time sign-in link (no password), and the person stays signed in on that device. Signed in, flashcard progress, study decks, deck settings and display settings are stored in Cloud Firestore at `users/<uid>/data/…`, which the security rules in `firestore.rules` let only that person read or write, so progress follows them to any device. Progress is merged card by card, keeping the most recent review; progress already in the browser is added to the account on first sign-in. Signed out, everything is saved in the browser's local storage.
 
-The Firebase SDK (`fb.js`) is a local bundle of `firebase/app`, `firebase/auth` and `firebase/firestore/lite`, loaded only on the website. To set it up:
+The Firebase SDK (`fb.js`) is a local bundle of `firebase/app`, `firebase/auth` and `firebase/firestore/lite`, loaded only on the website. Setup:
 
-1. Create a project at console.firebase.google.com.
-2. Authentication → Sign-in method → enable **Google**; under Settings → Authorized domains add `rafidavidneville-code.github.io`.
-3. Firestore Database → create a database, then paste `firestore.rules` into its Rules tab and publish.
-4. Project settings → Your apps → add a Web app and copy its `firebaseConfig` into `src/d_fb.js`, then run `python3 build.py`.
+1. Authentication → Sign-in method → **Email/Password** → enable it and also enable **Email link (passwordless sign-in)**.
+2. Authentication → Settings → Authorized domains: add `rafidavidneville-code.github.io`.
+3. Firestore Database → Rules: paste `firestore.rules` and publish.
+4. The project's web config is in `src/d_fb.js`; run `python3 build.py` after changing it.
 
-To rebuild `fb.js`: `npm i firebase esbuild`, then bundle an entry that re-exports `initializeApp`, `getAuth`, `GoogleAuthProvider`, `signInWithPopup`, `signOut`, `onAuthStateChanged`, `getFirestore`, `doc`, `getDoc` and `setDoc` with `esbuild --bundle --format=esm --minify`.
+On the free Spark plan Firebase sends at most 5 sign-in-link emails a day for the whole project; adding a billing account (Blaze plan) raises this to 25,000.
+
+To rebuild `fb.js`: `npm i firebase esbuild`, then bundle an entry that re-exports `initializeApp`, `getAuth`, `sendSignInLinkToEmail`, `isSignInWithEmailLink`, `signInWithEmailLink`, `signOut`, `onAuthStateChanged`, `getFirestore`, `doc`, `getDoc` and `setDoc` with `esbuild --bundle --format=esm --minify`.
 
 ## Home-screen icon
 

@@ -13,12 +13,15 @@ function finalize(o){let i=o.length-1;while(i>=0&&!isL(o[i]))i--;if(i<0)return o
  if(SOF[c]){o=o.slice(0,i)+SOF[c]+o.slice(i+1);if(c==='כ'&&!/[ְ-ׇֻ]/.test(o.slice(i+1)))o=o.slice(0,i+1)+SHVA+o.slice(i+1)}return o}
 function fill(t,root){
  if(t==='-')return t;let o='';
+ /* reflexive t-stems: a first root letter ס ש swaps places with the ת (הִשְׁתַּמֵּשׁ); צ turns it into ט (הִצְטַלֵּם), ז into ד (הִזְדַּקֵּן) */
+ const r1=root[0]&&root[0][0];
+ if(r1&&'סשצז'.includes(r1))t=t.replace(/תְ\+1~?([ְ-ׇ]*)/,(m,v)=>'+1'+SHVA+(r1==='צ'?'ט'+v:r1==='ז'?'ד'+v+DAG:'ת'+v+DAG));
  for(let i=0;i<t.length;i++){const c=t[i];
   if(c>='1'&&c<='3'){const R=root[c-1]||'?';o+=R;if(t[i+1]==='~'){i++;if(BGD.includes(R[0]))o+=DAG}}
   else o+=c}
  const r3=root[2];
  if(r3&&'נת'.includes(r3[0])){const q=o.lastIndexOf('|');
-  if(q>-1&&o[q+1]===r3[0]&&o.slice(0,q).endsWith(r3+SHVA)){let st=o.slice(0,q-1),rest=o.slice(q+2);const lead=(rest.match(/^[֑-ׇ]*/)||[''])[0];if(!lead.includes(DAG))st+=DAG;o=st+'|'+rest}}
+  if(q>-1&&o[q+1]===r3[0]&&o.slice(0,q).endsWith(r3+SHVA)&&(r3[0]==='ת'||o.startsWith('וּ',q+2))){let st=o.slice(0,q-1),rest=o.slice(q+2);const lead=(rest.match(/^[֑-ׇ]*/)||[''])[0];if(!lead.includes(DAG))st+=DAG;o=st+'|'+rest}}
  return finalize(o)}
 function parts(s){let pre='',suf='',st=s;const p=st.indexOf('+');if(p>-1){pre=st.slice(0,p);st=st.slice(p+1)}
  const q=st.indexOf('|');if(q>-1){suf=st.slice(q+1);st=st.slice(0,q)}
@@ -71,7 +74,7 @@ function toTpl(form,proot){if(!form||form==='-')return form;
 const aVar=t=>t.replace(/2(~?)(וֹ|ֹ)/g,'2$1ַ');
 const AV=['impf','wayy','imv','fut'];
 function strongForms(lang,b,root,v){const f={};const simple=b===lang.binyanim[0];
- for(const k in b.t)f[k]=b.t[k].split(' ').map(t=>fill(v==='a'&&simple&&AV.includes(k)?aVar(t):t,root)).join(' ');return f}
+ for(const k in b.t)f[k]=b.t[k].split(' ').map(t=>fill(!v||!simple?t:AV.includes(k)?aVar(t):v==='ai'&&k==='inf'?t.replace(/2(~?)ֹ/g,'2$1ַ'):t,root)).join(' ');return f}
 const rootOf=e=>parseRoot(e.rp||e.r);
 const paradigm=(lang,like)=>lang.weak.find(w=>strip(w.root)===strip(like));
 /* forms of a dictionary root in one pattern: {k:'f1 f2…'} or {pp:'a b c'} */
@@ -86,12 +89,12 @@ function rootForms(lang,e,bk){const b=lang.binyanim.find(x=>x.gt===bk);if(!b)ret
 function naiveForms(lang,rootStr,v){return strongForms(lang,lang.binyanim[0],parseRoot(rootStr),v)}
 
 /* English verb forms for a meaning such as “write”, “be written”, “go out” */
-const IRR={be:['was','been'],write:['wrote','written'],keep:['kept','kept'],sit:['sat','sat'],teach:['taught','taught'],meet:['met','met'],wear:['wore','worn'],get:['got','got'],tell:['told','told'],speak:['spoke','spoken'],bring:['brought','brought'],pay:['paid','paid'],repay:['repaid','repaid'],grow:['grew','grown'],break:['broke','broken'],steal:['stole','stolen'],make:['made','made'],give:['gave','given'],take:['took','taken'],go:['went','gone'],come:['came','come'],see:['saw','seen'],do:['did','done'],say:['said','said'],know:['knew','known'],build:['built','built'],buy:['bought','bought'],read:['read','read'],eat:['ate','eaten'],stand:['stood','stood'],fall:['fell','fallen'],hear:['heard','heard'],find:['found','found'],rise:['rose','risen'],arise:['arose','arisen'],put:['put','put'],sing:['sang','sung'],throw:['threw','thrown'],hold:['held','held'],leave:['left','left'],send:['sent','sent'],run:['ran','run'],lead:['led','led'],set:['set','set'],sell:['sold','sold'],bite:['bit','bitten'],feed:['fed','fed'],shut:['shut','shut'],show:['showed','shown'],understand:['understood','understood'],let:['let','let'],cut:['cut','cut']};
-const DBL=['sit','get','put','run','set','shut','cut','let','stop','plan','hit','begin','forget','win'];
+const IRR={be:['was','been'],write:['wrote','written'],keep:['kept','kept'],sit:['sat','sat'],teach:['taught','taught'],meet:['met','met'],wear:['wore','worn'],get:['got','got'],tell:['told','told'],speak:['spoke','spoken'],bring:['brought','brought'],pay:['paid','paid'],repay:['repaid','repaid'],grow:['grew','grown'],break:['broke','broken'],steal:['stole','stolen'],make:['made','made'],give:['gave','given'],take:['took','taken'],go:['went','gone'],come:['came','come'],see:['saw','seen'],do:['did','done'],say:['said','said'],know:['knew','known'],build:['built','built'],buy:['bought','bought'],read:['read','read'],eat:['ate','eaten'],stand:['stood','stood'],fall:['fell','fallen'],hear:['heard','heard'],find:['found','found'],rise:['rose','risen'],arise:['arose','arisen'],put:['put','put'],sing:['sang','sung'],throw:['threw','thrown'],hold:['held','held'],leave:['left','left'],send:['sent','sent'],run:['ran','run'],lead:['led','led'],set:['set','set'],sell:['sold','sold'],bite:['bit','bitten'],feed:['fed','fed'],shut:['shut','shut'],show:['showed','shown'],understand:['understood','understood'],let:['let','let'],cut:['cut','cut'],lie:['lay','lain'],lay:['laid','laid'],ride:['rode','ridden'],draw:['drew','drawn'],dwell:['dwelt','dwelt'],seek:['sought','sought'],hide:['hid','hidden'],bear:['bore','borne'],become:['became','become'],fly:['flew','flown'],forget:['forgot','forgotten'],strike:['struck','struck'],catch:['caught','caught'],spread:['spread','spread'],think:['thought','thought'],weave:['wove','woven'],dig:['dug','dug'],swear:['swore','sworn'],shear:['sheared','shorn'],feel:['felt','felt'],lose:['lost','lost'],choose:['chose','chosen'],forgive:['forgave','forgiven'],hang:['hung','hung'],light:['lit','lit']};
+const DBL=['sit','get','put','run','set','shut','cut','let','stop','plan','hit','begin','forget','win','dig','rob','grab','tap','tip','drop','step','chop','trim','skip','swim'];
 function engVerb(w){const ir=IRR[w];let p,n,i;
  if(ir){p=ir[0];n=ir[1]}else{p=/e$/.test(w)?w+'d':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ied':DBL.includes(w)?w+w.slice(-1)+'ed':w+'ed';n=p}
  i=w==='be'?'being':/ie$/.test(w)?w.slice(0,-2)+'ying':/[^e]e$/.test(w)?w.slice(0,-1)+'ing':DBL.includes(w)?w+w.slice(-1)+'ing':w+'ing';return{p,n,i}}
-function engl(m){if(!m)return null;m=m.split(/[;,]/)[0].trim();
+function engl(m){if(!m)return null;m=m.split(/[;,]/)[0].trim().replace(/\boneself\b/,'{self}');
  if(/^be /.test(m)){const r=m.slice(3);return{v:m,p:'{was} '+r,i:'being '+r,n:r}}
  const [w,...rest]=m.split(' ');const R=rest.length?' '+rest.join(' '):'';const e=engVerb(w);return{v:m,p:e.p+R,i:e.i+R,n:e.n+R}}
 
@@ -235,7 +238,7 @@ function vParts(lang){const i=Math.min(st.psec[st.lang]||0,lang.particles.length
 
 /* ---------- root dictionary ---------- */
 const clsName=(lang,e)=>{const w=e.like&&paradigm(lang,e.like);return w?w.name:'regular'};
-let RIDX=null;
+let RIDX=null,LASTV=[];
 function rootIndex(){if(RIDX)return RIDX;const m=new Map();
  for(const lk of ORDER)for(const e of RT[lk]||[]){if(!m.has(e.r))m.set(e.r,{r:e.r,by:{}});m.get(e.r).by[lk]=e}
  return RIDX=[...m.values()].sort((a,b)=>a.r.localeCompare(b.r,'he'))}
@@ -254,12 +257,13 @@ function vVerbDict(){
  const total=fl==='all'?all.length:all.filter(x=>x.by[fl]).length;
  const card=x=>{const lk=fl==='all'?ORDER.find(l=>x.by[l]):fl,e=x.by[lk];const irr=ORDER.filter(l=>x.by[l]&&x.by[l].like&&(fl==='all'||l===fl));
   const cls=fl!=='all'?clsName(L[fl],e):irr.length?'irregular · '+clsName(L[irr[0]],x.by[irr[0]]):'regular';
-  return `<button class="rcard" data-vr="${esc(x.r)}"><span class="rtop"><span class="he rr">${esc(x.r)}</span><span class="rdots" aria-label="Found in: ${ORDER.filter(l=>x.by[l]).map(l=>SHORT[l]).join(', ')}">${ORDER.map(l=>x.by[l]?`<span class="ldot" data-l="${l}" title="${esc(L[l].name)}"></span>`:'<span class="ldot off"></span>').join('')}</span></span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(cls))}</span></button>`};
+  return `<button class="rcard" data-vr="${esc(x.r)}"><span class="rtop"><span class="he rr">${esc(x.r)}</span>${inDecks(x.r).length?'<span class="indeck" title="In a study deck">✓ deck</span>':''}<span class="rdots" aria-label="Found in: ${ORDER.filter(l=>x.by[l]).map(l=>SHORT[l]).join(', ')}">${ORDER.map(l=>x.by[l]?`<span class="ldot" data-l="${l}" title="${esc(L[l].name)}"></span>`:'<span class="ldot off"></span>').join('')}</span></span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(cls))}</span></button>`};
+LASTV=items.map(x=>x.r);
  return `<h2>Verb dictionary</h2>`+howto('Every verb root on the site, written without vowels the way roots are listed. The coloured dots show which forms of Hebrew use it. Tap a root to see it conjugated in every pattern — past, future, present, command and infinitive — with the words built from it, and to practise it with flashcards.')+
  `<div class="seg ffilt" role="tablist" aria-label="Form of Hebrew"><button role="tab" aria-selected="${fl==='all'}" data-vfl="all">All forms</button>${ORDER.map(l=>`<button role="tab" aria-selected="${fl===l}" data-vfl="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>
  <div class="dfilt"><input class="search" id="vq" type="search" placeholder="Search a root or an English meaning" value="${esc(st.vq||'')}" aria-label="Search verbs">
  <label class="sel"><span>Type</span><select id="selVt">${types.map(([v,n])=>`<option value="${esc(v)}"${ty===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
- <p class="count">${items.length} of ${total} roots${fl!=='all'?' in '+esc(L[fl].name):' across all four forms'}</p>
+ <div class="vbar"><p class="count">${items.length} of ${total} roots${fl!=='all'?' in '+esc(L[fl].name):' across all four forms'}</p>${bulkDeckHTML(items.length)}</div>${st.bulkMsg?`<p class="flash" role="status">${esc(st.bulkMsg)}</p>`:''}
  <div class="rgrid">${items.map(card).join('')||'<p>No roots match.</p>'}</div>`}
 function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyanim.some(b=>b.gt===k));const bk=st.rbin&&keys.includes(st.rbin)?st.rbin:keys[0];
  const b=lang.binyanim.find(x=>x.gt===bk);const f=rootForms(lang,e,bk);const w=e.like?paradigm(lang,e.like):null;
@@ -271,7 +275,7 @@ function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyan
  return `<button class="back" data-vr="">← All verbs</button>
  <div class="fsw"><span class="fswl">${nForms>1?'Show this root in':'Found only in'}</span>${nForms>1?`<div class="seg" role="tablist" aria-label="Form of Hebrew">${forms.map(l=>`<button role="tab" aria-selected="${l===lk}" data-vf="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>`:`<span class="fsone"><span class="ldot" data-l="${lk}"></span> ${esc(L[lk].name)}</span>`}</div>
  <div class="rhead"><div><span class="he rbig">${esc(e.r)}</span><p class="kicker">${e.like?`Irregular · ${bidi(esc(w?w.name:''))} · conjugates like <span class="he">${esc(strip(e.like))}</span> · ${term(w&&w.gt||'weak','About this class')}`:`Regular root · ${term('strong','What “regular” means')}`}</p></div>
- <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms</button>`:''}</div></div>
+ <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms</button>`:''}${deckAddHTML(e.r)}</div></div>
  <div class="rcols"><div><h3 class="sech">Meanings</h3><ul class="mlist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<li><button class="mbtn" data-rbin="${k}"${k===bk?' aria-current="true"':''}><span class="he">${esc(bb.heb)}</span> ${codeBadge(bb.code)}</button> ${esc(e.m[k])}</li>`}).join('')}</ul></div>
  <div><h3 class="sech">Words from this root</h3><div class="wlist">${(e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')||'<p class="use">None listed yet.</p>'}</div></div></div>
  <h3 class="sech">Conjugation in <span class="he">${esc(b.heb)}</span> — “${esc(e.m[bk])}”</h3>
@@ -280,17 +284,41 @@ function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyan
 
 /* ---------- flashcards: spaced repetition ---------- */
 const SRS_KEY='hva-srs';
-const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',newPerDay:15,typing:false}};
- try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;o.owner=x.owner||'';Object.assign(o.set,x.set||{})}}catch(e){}return o})();
+/* study decks: [{id, name, roots:[unpointed root…]}] — a deck picks roots; forms and tenses come from the deck settings */
+const cleanDecks=a=>Array.isArray(a)?a.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string'&&Array.isArray(d.roots)).slice(0,50).map(d=>({id:d.id.slice(0,40),name:d.name.slice(0,40),roots:[...new Set(d.roots.filter(r=>typeof r==='string'&&r.length<12))].slice(0,500)})):[];
+const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',deck:'',newPerDay:15,typing:false},decks:[]};
+ try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;o.owner=x.owner||'';o.decks=cleanDecks(x.decks);Object.assign(o.set,x.set||{})}}catch(e){}return o})();
 const saveSrsLocal=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
 const saveSrs=()=>{saveSrsLocal();queueSync()};
 const saveSet=()=>{st.prefsAt=Date.now();saveLocal();saveSrs()};
 const TCAT={perf:'past',past:'past',wayy:'narrative',impf:'future',fut:'future',ptc:'present',pres:'present',prs:'present',imv:'imperative',inf:'infinitive',ptp:'participle'};
 const TCN={past:'Past / perfect',future:'Future / imperfect',present:'Present / participle',imperative:'Imperative',infinitive:'Infinitive',narrative:'Biblical narrative past',participle:'Passive participle'};
 let cardCache={k:'',list:[]},cur=null;
+const decks=()=>srs.decks||(srs.decks=[]);
+const deckById=id=>decks().find(d=>d.id===id);
+function makeDeck(name){const d={id:'d'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),name:String(name||'').trim().slice(0,40)||'Deck '+(decks().length+1),roots:[]};decks().push(d);return d}
+function deckSet(id,rs,on){const d=deckById(id);if(!d)return 0;let n=0;for(const r of rs){const has=d.roots.includes(r);if(on&&!has){d.roots.push(r);n++}else if(!on&&has){d.roots=d.roots.filter(x=>x!==r);n++}}if(n){saveSet();cardCache.k='';cur=null}return n}
+const inDecks=r=>decks().filter(d=>d.roots.includes(r));
+const firstMeaning=r=>{const x=rootIndex().find(y=>y.r===r);if(!x)return'';const e=x.by[ORDER.find(l=>x.by[l])];return Object.values(e.m)[0]||''};
+function deckAddHTML(r){const ds=decks(),n=inDecks(r).length;
+ return `<details class="deckadd" id="deckadd"${st.deckAddOpen?' open':''}><summary class="btn${n?' on':''}">${n?`✓ In ${n} deck${n>1?'s':''}`:'＋ Add to deck'}</summary><div class="dmenu dkmenu">
+ ${ds.length?`<p class="dkh">Study decks with <span class="he">${esc(r)}</span></p>`+ds.map(d=>`<label><input type="checkbox" data-deckroot="${esc(d.id)}"${d.roots.includes(r)?' checked':''}><span class="dkn">${esc(d.name)}</span><small>${d.roots.length}</small></label>`).join(''):'<p class="dkh">You have no study decks yet. Name one to start it with this root.</p>'}
+ <div class="dknew"><input id="newDeckName" data-enter="newDeckAdd" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckAdd">Create &amp; add</button></div></div></details>`}
+function bulkDeckHTML(n){if(!n)return'';const ds=decks();
+ return `<details class="deckadd bulk" id="deckbulk"${st.deckBulkOpen?' open':''}><summary class="btn">＋ Add ${n===1?'this root':`these ${n} roots`} to a deck</summary><div class="dmenu dkmenu">
+ ${ds.length?'<p class="dkh">Add to</p>'+ds.map(d=>`<button class="dkrow" data-bulkdeck="${esc(d.id)}"><span class="dkn">${esc(d.name)}</span><small>${d.roots.length}</small></button>`).join(''):''}
+ <div class="dknew"><input id="newDeckNameB" data-enter="newDeckBulk" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckBulk">Create &amp; add</button></div></div></details>`}
+function myDecksHTML(){const ds=decks(),all=rootIndex().map(x=>x.r);
+ return `<details class="deckset mydecks" id="mydecks"${st.myDecksOpen||!ds.length?' open':''}><summary>My study decks (${ds.length})</summary><div class="dsin">
+ <p class="use">A deck is your own list of verbs to practise together. Add roots below, or in the <button class="linkbtn" data-lang="verbs">verb dictionary</button>: open a root and tap “Add to deck”, or add every root that matches your filters at once. Which forms of Hebrew and which verb forms you are tested on comes from the deck settings above.</p>
+ ${ds.map(d=>`<div class="dk"><div class="dkt">${st.renDeck===d.id?`<input id="renIn" data-enter="renSave" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"><button class="btn" id="renSave" data-rensave="${esc(d.id)}">Save</button>`:`<span class="dkname"><b>${esc(d.name)}</b><small>${d.roots.length} root${d.roots.length===1?'':'s'}</small></span>`}
+  <span class="dkbtns"><button class="btn pri" data-studydeck="${esc(d.id)}"${d.roots.length?'':' disabled'}>Study</button>${st.renDeck===d.id?'':`<button class="btn" data-rendeck="${esc(d.id)}">Rename</button>`}<button class="btn" data-deldeck="${esc(d.id)}">${st.delAsk===d.id?'Tap again to delete':'Delete'}</button></span></div>
+  <div class="rchips">${d.roots.map(r=>`<span class="rchip"><button class="he" data-openroot="${esc(r)}" title="Open in the verb dictionary">${esc(r)}</button><button class="x" data-rmroot="${esc(d.id)}" data-r="${esc(r)}" aria-label="Remove ${esc(r)} from ${esc(d.name)}">×</button></span>`).join('')}
+  <select class="addroot" data-addroot="${esc(d.id)}" aria-label="Add a root to ${esc(d.name)}"><option value="">＋ Add a root…</option>${all.filter(r=>!d.roots.includes(r)).map(r=>`<option value="${esc(r)}">${esc(r)} — ${esc(firstMeaning(r))}</option>`).join('')}</select></div></div>`).join('')}
+ <div class="dknew"><input id="newDeckName2" data-enter="newDeckCreate" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckCreate">Create deck</button></div></div></details>`}
 function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-function allCards(){const S=srs.set,key=JSON.stringify(S);if(cardCache.k===key)return cardCache.list;const out=[];
- for(const lk of S.forms){const lang=L[lk];if(!lang)continue;for(const e of RT[lk]||[]){if(S.root&&e.r!==S.root)continue;
+function allCards(){const S=srs.set,dk=!S.root&&S.deck?deckById(S.deck):null,dset=dk?new Set(dk.roots):null,key=JSON.stringify([S,dk&&dk.roots]);if(cardCache.k===key)return cardCache.list;const out=[];
+ for(const lk of S.forms){const lang=L[lk];if(!lang)continue;for(const e of RT[lk]||[]){if(S.root&&e.r!==S.root)continue;if(dset&&!dset.has(e.r))continue;
   for(const bk of Object.keys(e.m)){const b=lang.binyanim.find(x=>x.gt===bk);if(!b||(S.scope==='simple'&&b!==lang.binyanim[0]))continue;
    const f=rootForms(lang,e,bk);if(!f||f.pp)continue;
    for(const T of lang.tenses){if(!f[T.k]||!S.tk.includes(TCAT[T.k]))continue;const ps=lang.persons[T.k].split(' '),fs=f[T.k].split(' ');
@@ -325,25 +353,25 @@ function cardHTML(){const{c,shown}=cur;const lang=L[c.lk],b=lang.binyanim.find(x
  <h3 class="sech">The whole table — <span class="he">${esc(c.e.r)}</span> in <span class="he">${esc(b.heb)}</span></h3>
  ${tenseCards(lang,rootForms(lang,c.e,c.bk),{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},g,{hl:{k:c.T.k,p:c.p},cmp:c.e.like&&b===lang.binyanim[0]?naiveForms(lang,c.e.rp||c.e.r,c.e.v):null})}
  <h3 class="sech">Words from this root</h3><div class="wlist">${(c.e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')}</div>`}
-function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const q=queue(),S=srs.set,all=allCards();
+function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const q=queue(),S=srs.set,all=allCards(),dk=!S.root&&S.deck?deckById(S.deck):null,sv=S.root?'r:'+S.root:dk?'d:'+dk.id:'';
  const roots=[...new Set(ORDER.flatMap(l=>(RT[l]||[]).map(e=>e.r)))].sort((a,b)=>a.localeCompare(b,'he'));
  let body;
  if(cur)body=cardHTML();
  else{const now=Date.now();let next=Infinity;for(const c of all){const s=srs.cards[c.id];if(s&&s.due>now)next=Math.min(next,s.due)}
-  body=`<div class="fc done"><h3>${all.length?'All done for now':'This deck is empty'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+'You can add more new cards, or change the deck below.':'Choose at least one form of Hebrew and one verb form in the deck settings.'}</p>${all.length?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}</div>`}
+  body=`<div class="fc done"><h3>${all.length?'All done for now':'This deck is empty'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+'You can add more new cards, or change the deck below.':dk&&!dk.roots.length?`“${esc(dk.name)}” has no roots yet. Add some below or from the verb dictionary.`:dk?`None of the roots in “${esc(dk.name)}” are used in the forms of Hebrew chosen in the deck settings.`:'Choose at least one form of Hebrew and one verb form in the deck settings.'}</p>${all.length?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}</div>`}
  return `<div class="fchead"><h2>Flashcards</h2><label class="tgl"><input type="checkbox" role="switch" id="tType"${S.typing?' checked':''}><span class="track" aria-hidden="true"></span><span>Type my answers</span></label></div>`+howto('Spaced repetition, as in Anki. Each card asks for one verb form. Say it aloud — or switch on “Type my answers” to type it and have your letters checked — then show the answer and rate yourself. Cards you find hard come back within minutes; ones you know are spaced out over days, then weeks.')+
  `<p class="savewhere" id="savewhere">${esc(saveWhere())}</p>`+
+ `<div class="studyrow"><label class="sel"><span>Study</span><select id="selStudy"><option value="">All verbs</option>${decks().length?`<optgroup label="My study decks">${decks().map(d=>`<option value="d:${esc(d.id)}"${sv==='d:'+d.id?' selected':''}>${esc(d.name)} (${d.roots.length} root${d.roots.length===1?'':'s'})</option>`).join('')}</optgroup>`:''}<optgroup label="One root">${roots.map(r=>`<option value="r:${esc(r)}"${sv==='r:'+r?' selected':''}>${esc(r)} — ${esc(firstMeaning(r))}</option>`).join('')}</optgroup></select></label>${dk?`<button class="btn" data-studydeck="">Back to all verbs</button>`:''}</div>`+
  `<div class="counts"><span class="cn new">${q.fresh.length} new</span><span class="cn lrn">${q.learn.length} learning</span><span class="cn due">${q.due.length} due</span><span class="cn tot">${all.length} cards in deck</span></div>
  ${body}
- <details class="deckset"${st.deckOpen||!all.length?' open':''}><summary>Deck settings${S.root?` — root <span class="he">${esc(S.root)}</span>`:''}</summary><div class="dsin">
+ <details class="deckset"${st.deckOpen||(!all.length&&!dk)?' open':''}><summary>Deck settings</summary><div class="dsin">
  <fieldset><legend>Forms of Hebrew</legend>${ORDER.map(l=>`<label><input type="checkbox" data-sf="${l}"${S.forms.includes(l)?' checked':''}> ${esc(L[l].name)}</label>`).join('')}</fieldset>
  <fieldset><legend>Verb forms</legend>${Object.keys(TCN).map(t=>`<label><input type="checkbox" data-stk="${t}"${S.tk.includes(t)?' checked':''}> ${esc(TCN[t])}</label>`).join('')}</fieldset>
  <fieldset><legend>Scope</legend><label class="sel"><span>Patterns</span><select id="selScope"><option value="all"${S.scope==='all'?' selected':''}>All patterns</option><option value="simple"${S.scope==='simple'?' selected':''}>Simple pattern only</option></select></label>
- <label class="sel"><span>Root</span><select id="selRoot"><option value="">All roots</option>${roots.map(r=>`<option value="${esc(r)}"${S.root===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>
- <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
- <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`}
+  <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
+ <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`+myDecksHTML()}
 
-/* ---------- account: Google sign-in (Firebase Auth + Firestore) ----------
+/* ---------- account: email sign-in link (Firebase Auth + Firestore) ----------
    Signed in, progress lives in Firestore at users/<uid>/data/<doc>, which the
    security rules let only that user read or write. Signed out, on another
    host, or before Firebase is configured, everything stays in localStorage.  */
@@ -355,14 +383,14 @@ const SHARDS=4;
 const shardNames=()=>ORDER.flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
 const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)].join(',');
 const unpackS=v=>{const a=Array.isArray(v)?v:String(v).split(',').map(Number);if(a.length<7||a.some(x=>!isFinite(x)))return null;return{ease:a[0]/100,ivl:a[1],reps:a[2],lapses:a[3],step:a[4]<0?null:a[4],due:a[5]*6e4,t:a[6]*6e4}};
-function bodies(){const b={prefs:{v:2,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
+function bodies(){const b={prefs:{v:2,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,decks:decks(),day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
  for(const n of shardNames())b[n]={v:2,c:{}};
  for(const id in srs.cards){const lk=id.slice(0,id.indexOf('|'));if(!L[lk])continue;b[`cards-${lk}-${fnv(id)%SHARDS}`].c[id.slice(lk.length+1)]=packS(srs.cards[id])}
  return b}
 const newer=(a,b)=>{const ta=a.t||0,tb=b.t||0;if(ta!==tb)return ta>tb?a:b;const ra=(a.reps||0)+(a.lapses||0),rb=(b.reps||0)+(b.lapses||0);if(ra!==rb)return ra>rb?a:b;return (a.due||0)>=(b.due||0)?a:b};
 function mergeRemote(rem){const p=rem.prefs;
  const resetAt=Math.max(srs.resetAt||0,(p&&p.resetAt)||0);srs.resetAt=resetAt;
- if(p&&(p.prefsAt||0)>(st.prefsAt||0)){for(const k of ['nik','aff','gl'])if(typeof p[k]==='boolean')st[k]=p[k];if(p.set&&typeof p.set==='object')Object.assign(srs.set,p.set);st.prefsAt=p.prefsAt}
+ if(p&&(p.prefsAt||0)>(st.prefsAt||0)){for(const k of ['nik','aff','gl'])if(typeof p[k]==='boolean')st[k]=p[k];if(p.set&&typeof p.set==='object')Object.assign(srs.set,p.set);if(Array.isArray(p.decks))srs.decks=cleanDecks(p.decks);st.prefsAt=p.prefsAt}
  if(p&&p.day){if(p.day===srs.day){srs.newDone=Math.max(srs.newDone||0,p.newDone||0);srs.extra=Math.max(srs.extra||0,p.extra||0)}else if(p.day===today()){srs.day=p.day;srs.newDone=p.newDone||0;srs.extra=p.extra||0}}
  const cards={};for(const id in srs.cards){const c=srs.cards[id];if(!resetAt||(c.t||0)>=resetAt)cards[id]=c}
  for(const n of shardNames()){const d=rem[n];if(!d||!d.c||typeof d.c!=='object')continue;const lk=n.split('-')[1];
@@ -371,21 +399,24 @@ function mergeRemote(rem){const p=rem.prefs;
 function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';updateAcct()}
 const onSite=()=>SITE_HOSTS.includes(location.hostname);
 const synced=()=>ACC.state==='synced'||ACC.state==='saving';
-function saveWhere(){return synced()?'Your progress is saved to your Google account, so it follows you to any device.':ACC.state==='connecting'?'Checking your account…':'Your progress is saved in this browser on this device.'+(ACC.state==='out'?' Sign in with Google (top right) to keep it on any device.':'')}
+function saveWhere(){return synced()?'Your progress is saved to your account, so it follows you to any device where you sign in.':ACC.state==='connecting'?'Checking your account…':'Your progress is saved in this browser on this device.'+(ACC.state==='out'?' Sign in with your email address (top right) to keep it on any device.':'')}
 const agoTxt=t=>{const d=Date.now()-t;return d<6e4?'just now':d<36e5?Math.round(d/6e4)+' min ago':Math.round(d/36e5)+' h ago'};
-const GLOGO='<svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const S=ACC.state,init=(ACC.name||ACC.email||'').trim().charAt(0).toUpperCase();
+function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)return;const ei=$('#eIn'),keep=ei?{v:ei.value,f:document.activeElement===ei}:null;const S=ACC.state,init=(ACC.name||ACC.email||'').trim().charAt(0).toUpperCase();
  sum.dataset.state=S;const av=$('#av');av.textContent='';av.classList.toggle('hasi',!!(ACC.uid&&(init||ACC.photo)));
  if(ACC.uid&&/^https:\/\/[^\s"'<>()]+$/.test(ACC.photo)){const im=document.createElement('img');im.src=ACC.photo;im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();av.textContent=init};av.appendChild(im)}else if(ACC.uid)av.textContent=init;
- $('#acctl').textContent=ACC.uid&&ACC.name?ACC.name.split(/\s+/)[0]:'Account';
+ $('#acctl').textContent=ACC.uid?(ACC.name?ACC.name.split(/\s+/)[0]:(ACC.email||'').split('@')[0].slice(0,14)||'Account'):'Account';
  const who='<p class="aname"></p><p class="amail"></p>';let h='';
- if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept with your Google account, so they follow you to any device where you sign in. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
+ if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your account, so they follow you to any device where you sign in with this email address. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
  else if(S==='connecting')h=`<p class="astat">Checking your account…</p><p>Until then, progress is saved in this browser.</p>`;
  else if(S==='error')h=who+`<p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p><p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><div class="abtns"><button class="btn" id="syncNow">Try again</button><button class="btn" id="gOut">Sign out</button></div>`;
- else if(S==='out')h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. Sign in to keep them with your Google account and use them on any device.</p>${ACC.msg?`<p class="astat warn">${esc(ACC.msg)}</p>`:''}<button class="gbtn" id="gIn">${GLOGO}<span>Sign in with Google</span></button>`;
- else if(S==='elsewhere')h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser. To sign in with Google and keep them on any device, use the website.</p><p><a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the website ↗</a></p>`;
+ else if(S==='out'){const warn=ACC.msg?`<p class="astat warn" role="alert">${esc(ACC.msg)}</p>`:'';
+  if(ACC.sent)h=`<p class="astat ok">✓ Sign-in link sent</p><p>We emailed a link to <b class="sentto"></b>. Open it on this device to finish signing in. It can take a minute to arrive — check your spam folder too.</p>${warn}<button class="btn" id="eAgain">Use a different email</button>`;
+  else if(ACC.needEmail)h=`<p class="astat">Finish signing in</p><p>You opened a sign-in link. Enter the email address it was sent to.</p>${warn}<div class="eform"><input id="eIn" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" data-enter="eFinish" aria-label="Email address"><button class="btn pri" id="eFinish">Sign in</button></div>`;
+  else h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. Sign in with your email address to keep them in an account and use them on any device.</p>${warn}<div class="eform"><input id="eIn" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" data-enter="eSend" aria-label="Email address"><button class="btn pri" id="eSend">Email me a link</button></div><p class="ahint">No password: we email you a one-time sign-in link. You stay signed in on this device.</p>`}
+ else if(S==='elsewhere')h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser. To sign in with your email address and keep them on any device, use the website.</p><p><a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the website ↗</a></p>`;
  else h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser on this device.</p>`;
- menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||'Signed in';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.email||'';
+ menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';const sto=menu.querySelector('.sentto');if(sto)sto.textContent=ACC.sent||'';
+ const ni=$('#eIn');if(ni&&keep){ni.value=keep.v;if(keep.f)ni.focus()}
  const sw=$('#savewhere');if(sw)sw.textContent=saveWhere()}
 function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');
  if(c==='permission-denied'||c==='unauthenticated'){setAcc('error','Your account refused the save (permission denied)');return}
@@ -406,8 +437,8 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>re
 async function pull(){const names=['prefs',...shardNames()],uid=ACC.uid;
  const snaps=await withTimeout(Promise.all(names.map(n=>ACC.store.get(n))),15000);if(ACC.uid!==uid)return;const rem={};
  snaps.forEach((sn,i)=>{const n=names[i];if(sn&&sn.exists){const d=sn.data();rem[n]=d;ACC.written[n]=JSON.stringify(d)}else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:2,c:{}})});
- const before=JSON.stringify([srs.cards,srs.set,st.nik,st.aff,st.gl]);mergeRemote(rem);
- if(JSON.stringify([srs.cards,srs.set,st.nik,st.aff,st.gl])!==before){if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render()}}
+ const before=JSON.stringify([srs.cards,srs.set,srs.decks,st.nik,st.aff,st.gl]);mergeRemote(rem);
+ if(JSON.stringify([srs.cards,srs.set,srs.decks,st.nik,st.aff,st.gl])!==before){if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render()}}
 async function signedIn(u){const m=ACC.fb;
  ACC.uid=u.uid;ACC.name=u.displayName||'';ACC.email=u.email||'';ACC.photo=u.photoURL||'';ACC.written={};
  const fs=m.getFirestore(ACC.app),ref=n=>m.doc(fs,'users',u.uid,'data',n);
@@ -424,13 +455,24 @@ async function initAccount(){
  if(!onSite()){setAcc('elsewhere');return}
  setAcc('connecting');
  try{const m=await import('./fb.js');ACC.fb=m;ACC.app=m.initializeApp(FB_CFG);ACC.auth=m.getAuth(ACC.app);
-  m.onAuthStateChanged(ACC.auth,u=>{if(u){if(u.uid!==ACC.uid)signedIn(u)}else signedOut()})}
+  if(m.isSignInWithEmailLink(ACC.auth,location.href)){let em='';try{em=localStorage.getItem(EKEY)||''}catch(e){}
+   ACC.linkUrl=location.href;cleanUrl();if(em)finishLink(em);else{ACC.needEmail=true;setTimeout(()=>{$('#acct').open=true;const i=$('#eIn');if(i)i.focus()},300)}}
+  m.onAuthStateChanged(ACC.auth,u=>{if(u){if(u.uid!==ACC.uid)signedIn(u)}else signedOut(ACC.state==='out'?ACC.msg:'')})}
  catch(e){setAcc('local')}}
-function googleSignIn(){const m=ACC.fb;if(!m||!ACC.auth)return;ACC.msg='';
- const p=new m.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
- m.signInWithPopup(ACC.auth,p).catch(e=>{const c=(e&&e.code)||'';
-  if(/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c))return;
-  setAcc('out',/popup-blocked/.test(c)?'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.':/unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/network/.test(c)?'No connection — try again when you’re online.':'Sign-in didn’t work. Please try again.')})}
+const EKEY='hva-signin-email';
+const cleanUrl=()=>{try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}};
+const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const authMsg=c=>/invalid-email/.test(c)?'That email address doesn’t look right.':/operation-not-allowed/.test(c)?'Email sign-in isn’t switched on for this site yet.':/quota-exceeded/.test(c)?'Today’s limit of sign-in emails has been reached. Please try again tomorrow.':/too-many-requests/.test(c)?'Too many attempts. Wait a few minutes and try again.':/unauthorized-continue-uri|unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/invalid-action-code|expired-action-code/.test(c)?'This sign-in link has expired or was already used. Ask for a new one.':/network/.test(c)?'No connection — try again when you’re online.':'Sign-in didn’t work. Please try again.';
+function sendLink(){const m=ACC.fb,i=$('#eIn');if(!m||!ACC.auth||!i)return;const em=i.value.trim();
+ if(!okEmail(em)){ACC.msg='Enter your email address, like name@example.com.';updateAcct();return}
+ ACC.msg='';const b=$('#eSend');if(b){b.disabled=true;b.textContent='Sending…'}
+ m.sendSignInLinkToEmail(ACC.auth,em,{url:location.origin+location.pathname,handleCodeInApp:true})
+  .then(()=>{try{localStorage.setItem(EKEY,em)}catch(e){}ACC.sent=em;setAcc('out')})
+  .catch(e=>{setAcc('out',authMsg((e&&e.code)||''))})}
+function finishLink(em){const m=ACC.fb;if(!m||!ACC.auth||!ACC.linkUrl)return;setAcc('connecting');
+ m.signInWithEmailLink(ACC.auth,em,ACC.linkUrl)
+  .then(()=>{try{localStorage.removeItem(EKEY)}catch(e){}ACC.linkUrl=null;ACC.needEmail=false;ACC.sent=''})
+  .catch(e=>{const c=(e&&e.code)||'';ACC.needEmail=/invalid-email|user-mismatch/.test(c);if(!ACC.needEmail)ACC.linkUrl=null;ACC.sent='';setAcc('out',/invalid-email|user-mismatch/.test(c)?'That isn’t the address the link was sent to.':authMsg(c))})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ACC.hiddenAt=Date.now();if(ACC.store)flush();return}
  if(ACC.store&&ACC.hiddenAt&&Date.now()-ACC.hiddenAt>60000&&!ACC.flushing)pull().catch(()=>{})});
 
@@ -478,7 +520,18 @@ function fromHash(){const h=location.hash.slice(1);if(!h)return;if(TOP.includes(
  if(b==='roots'&&L[a]){st.lang='verbs';st.dtab='verbs';st.vfl=a;st.vr=null;return}if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
 fromHash();
 
-document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(ac.open&&!e.target.closest('#acct'))ac.open=false;if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
+function deckClick(t,d){const S=srs.set,val=id=>{const i=$('#'+id);return i?i.value:''};
+ if(t.id==='newDeckAdd'){const dk=makeDeck(val('newDeckName'));if(st.vr)deckSet(dk.id,[st.vr],true);else saveSet();st.deckAddOpen=true;render();return true}
+ if(t.id==='newDeckBulk'||d.bulkdeck){const dk=t.id==='newDeckBulk'?makeDeck(val('newDeckNameB')):deckById(d.bulkdeck);if(!dk)return true;const n=deckSet(dk.id,LASTV,true);if(!n)saveSet();st.bulkMsg=n?`Added ${n} root${n===1?'':'s'} to “${dk.name}”.`:`All of these are already in “${dk.name}”.`;st.deckBulkOpen=false;render();return true}
+ if(t.id==='newDeckCreate'){makeDeck(val('newDeckName2'));saveSet();st.myDecksOpen=true;render();return true}
+ if(d.studydeck!==undefined){S.deck=d.studydeck;S.root='';saveSet();cur=null;render();scrollTo(0,0);return true}
+ if(d.rendeck){st.renDeck=d.rendeck;st.delAsk=null;render();const i=$('#renIn');if(i){i.focus();i.select()}return true}
+ if(d.rensave){const dk=deckById(d.rensave),v=val('renIn').trim();if(dk&&v){dk.name=v.slice(0,40);saveSet()}st.renDeck=null;render();return true}
+ if(d.deldeck){if(st.delAsk===d.deldeck){srs.decks=decks().filter(x=>x.id!==d.deldeck);if(S.deck===d.deldeck)S.deck='';st.delAsk=null;saveSet();cur=null;cardCache.k=''}else st.delAsk=d.deldeck;render();return true}
+ if(d.rmroot){deckSet(d.rmroot,[d.r],false);render();return true}
+ if(d.openroot){resetPanel();st.lang='verbs';st.dtab='verbs';st.vr=d.openroot;st.vf=null;st.rbin=null;render();setHash();scrollTo(0,0);return true}
+ return false}
+document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(ac.open&&!e.target.closest('#acct'))ac.open=false;document.querySelectorAll('details.deckadd[open]').forEach(x=>{if(!x.contains(e.target))x.open=false});if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
  if(t.id==='mx'){closeModal();return}const d=t.dataset;
  if(d.lang){st.resetAsk=false;let l=d.lang;if(l==='dict'){if(st.lang==='verbs')st.vr=null;l=st.lang==='verbs'||st.lang==='terms'?st.lang:st.dtab||'verbs'}if(l==='verbs'||l==='terms')st.dtab=l;st.lang=l;resetPanel();render();setHash();return}
  if(d.view){resetPanel();st.view=d.view;render();setHash();return}
@@ -496,13 +549,16 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(d.vfl){st.vfl=d.vfl==='all'?null:d.vfl;render();return}
  if(d.goverbs){resetPanel();st.vfl=d.goverbs;st.vr=null;st.lang='verbs';st.dtab='verbs';render();setHash();scrollTo(0,0);return}
  if(d.rbin){st.rbin=d.rbin;render();return}
- if(d.practise){resetPanel();const x=rootIndex().find(y=>y.r===st.vr);if(!x)return;const lk=curForm(x);srs.set.root=x.r;srs.set.forms=d.practise==='all'?ORDER.filter(l=>x.by[l]):[lk];saveSet();cur=null;st.lang='cards';render();setHash();scrollTo(0,0);return}
+ if(d.practise){resetPanel();const x=rootIndex().find(y=>y.r===st.vr);if(!x)return;const lk=curForm(x);srs.set.root=x.r;srs.set.deck='';srs.set.forms=d.practise==='all'?ORDER.filter(l=>x.by[l]):[lk];saveSet();cur=null;st.lang='cards';render();setHash();scrollTo(0,0);return}
  if(d.rate){resetPanel();const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+d.rate);saveSrs();pickCard();render();scrollTo(0,0);focusAns();return}
  if(d.more){srs.extra=(srs.extra||0)+10;saveSrs();cur=null;render();return}
  if(d.sayForm){try{const u=new SpeechSynthesisUtterance(d.sayForm);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(t.id==='fcshow'){cur.typed=($('#fcin')||{}).value||'';cur.shown=true;render();return}
+ if(deckClick(t,d))return;
  if(t.id==='syncNow'){if(ACC.store){setAcc('saving');pull().then(flush,accErr)}return}
- if(t.id==='gIn'){googleSignIn();return}
+ if(t.id==='eSend'){sendLink();return}
+ if(t.id==='eFinish'){const i=$('#eIn'),em=i?i.value.trim():'';if(!okEmail(em)){ACC.msg='Enter your email address, like name@example.com.';updateAcct();return}finishLink(em);return}
+ if(t.id==='eAgain'){ACC.sent='';ACC.msg='';try{localStorage.removeItem(EKEY)}catch(e){}updateAcct();const i=$('#eIn');if(i)i.focus();return}
  if(t.id==='gOut'){$('#acct').open=false;if(ACC.fb&&ACC.auth){clearTimeout(syncT);(async()=>{try{await flush()}catch(e){}ACC.fb.signOut(ACC.auth).catch(()=>{})})()}return}
  if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
@@ -521,19 +577,23 @@ document.addEventListener('input',e=>{
  if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
 document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){e.preventDefault();const b=document.getElementById(e.target.dataset.enter);if(b)b.click();return}
  if(st.lang==='cards'&&cur&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const inInput=e.target.id==='fcin',other=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!inInput;
   if(!cur.shown&&!other&&(e.key==='Enter'||(e.key===' '&&!inInput))){e.preventDefault();cur.typed=($('#fcin')||{}).value||cur.typed;cur.shown=true;render();return}
   if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();const id=cur.c.id;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+e.key);saveSrs();pickCard();render();focusAns();return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if($('#acct').open){$('#acct').open=false;$('#acctsum').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
- if(tg.id==='selVt'){st.vty=tg.value;render();return}
+ if(tg.dataset.deckroot){if(st.vr)deckSet(tg.dataset.deckroot,[st.vr],tg.checked);st.deckAddOpen=true;render();return}
+ if(tg.dataset.addroot!==undefined&&tg.value){deckSet(tg.dataset.addroot,[tg.value],true);st.myDecksOpen=true;render();return}
+ if(tg.id==='selStudy'){const v=tg.value;S.root=v.startsWith('r:')?v.slice(2):'';S.deck=v.startsWith('d:')?v.slice(2):'';saveSet();cur=null;render();return}
+ if(tg.id==='selVt'){st.vty=tg.value;st.bulkMsg='';render();return}
  if(tg.dataset.sf){S.forms=ORDER.filter(l=>l===tg.dataset.sf?tg.checked:S.forms.includes(l));saveSet();cur=null;render();return}
  if(tg.dataset.stk){const k=tg.dataset.stk;S.tk=tg.checked?[...new Set([...S.tk,k])]:S.tk.filter(x=>x!==k);saveSet();cur=null;render();return}
  if(tg.id==='selScope'){S.scope=tg.value;saveSet();cur=null;render();return}
  if(tg.id==='selRoot'){S.root=tg.value;saveSet();cur=null;render();return}
  if(tg.id==='newPer'){S.newPerDay=Math.max(0,Math.min(500,+tg.value||0));saveSet();cur=null;render();return}
 if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
-document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.id==='mydecks'){st.myDecksOpen=t.open;return}if(t.id==='deckadd')st.deckAddOpen=t.open;if(t.id==='deckbulk')st.deckBulkOpen=t.open;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
 addEventListener('hashchange',()=>{fromHash();render();setHash()});
 render();setHash();
 updateAcct();initAccount();
