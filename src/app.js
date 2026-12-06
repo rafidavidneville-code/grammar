@@ -396,7 +396,7 @@ function mergeRemote(rem){const p=rem.prefs;
  for(const n of shardNames()){const d=rem[n];if(!d||!d.c||typeof d.c!=='object')continue;const lk=n.split('-')[1];
   for(const k in d.c){const r=unpackS(d.c[k]);if(!r||(resetAt&&r.t<resetAt))continue;const id=lk+'|'+k;cards[id]=cards[id]?newer(cards[id],r):r}}
  srs.cards=cards;saveLocal();saveSrsLocal();cardCache.k=''}
-function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';updateAcct()}
+function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';if(state!=='error')ACC.detail='';updateAcct()}
 const onSite=()=>SITE_HOSTS.includes(location.hostname);
 const synced=()=>ACC.state==='synced'||ACC.state==='saving';
 function saveWhere(){return synced()?'Your progress is saved to your account, so it follows you to any device where you sign in.':ACC.state==='connecting'?'Checking your account…':'Your progress is saved in this browser on this device.'+(ACC.state==='out'?' Sign in (top right) to keep it on any device.':'')}
@@ -408,7 +408,7 @@ function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)re
  const who='<p class="aname"></p><p class="amail"></p>';let h='';
  if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your account, so they follow you to any device where you sign in. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
  else if(S==='connecting')h=`<p class="astat">Checking your account…</p><p>Until then, progress is saved in this browser.</p>`;
- else if(S==='error')h=who+`<p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p><p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><div class="abtns"><button class="btn" id="syncNow">Try again</button><button class="btn" id="gOut">Sign out</button></div>`;
+ else if(S==='error')h=who+`<p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p>${ACC.detail?'<p class="adetail">Details: <span class="adet"></span></p>':''}<p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><div class="abtns"><button class="btn" id="syncNow">Try again</button><button class="btn" id="gOut">Sign out</button></div>`;
  else if(S==='out'){const up=ACC.amode==='up',warn=ACC.msg?`<p class="astat warn" role="alert">${esc(ACC.msg)}</p>`:'',note=ACC.note?`<p class="astat ok" role="status">${esc(ACC.note)}</p>`:'';
   h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. ${up?'Create an account':'Sign in'} to keep them and use them on any device.</p>
   <div class="seg atabs" role="tablist" aria-label="Account"><button type="button" role="tab" aria-selected="${!up}" data-amode="in">Sign in</button><button type="button" role="tab" aria-selected="${up}" data-amode="up">Create account</button></div>
@@ -418,11 +418,13 @@ function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)re
   ${up?'':'<button type="button" class="linkbtn" id="aForgot">Forgot your password?</button>'}</form>`}
  else if(S==='elsewhere')h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser. To sign in with your email address and keep them on any device, use the website.</p><p><a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the website ↗</a></p>`;
  else h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser on this device.</p>`;
- menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';
+ menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const ad=menu.querySelector('.adet');if(ad)ad.textContent=ACC.detail||'';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';
  for(const id in keep){const i=$('#'+id);if(i){i.value=keep[id].v;if(keep[id].f)i.focus()}}
  const sw=$('#savewhere');if(sw)sw.textContent=saveWhere()}
-function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');
- if(c==='permission-denied'||c==='unauthenticated'){setAcc('error','Your account refused the save (permission denied)');return}
+function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');ACC.detail=String((e&&(e.message||e.code))||'').slice(0,300);try{console.error('Account sync:',e)}catch(x){}
+ if(c==='permission-denied'){setAcc('error','The database said “permission denied”. Its security rules don’t allow this yet.');return}
+ if(c==='unauthenticated'){setAcc('error','Your sign-in has expired. Sign out, then sign in again.');return}
+ if(c==='not-found'){setAcc('error','The database hasn’t been created yet.');return}
  if(c==='resource-exhausted'){setAcc('error','Today’s storage limit was reached — saving in this browser for now');return}
  if(c==='invalid-argument'){setAcc('error','The save was rejected as too large');return}
  setAcc('error','Couldn’t reach your account');clearTimeout(ACC.retry);ACC.retry=setTimeout(()=>{if(ACC.state==='error')queueSync()},30000)}
