@@ -24,6 +24,7 @@ The **Dictionary** button opens two dictionaries:
 
 **Flashcards** (top bar) works with decks, as in Anki:
 
+- **One form or all.** On a root’s page, “Flashcards — add to …” has a button per form of Hebrew, so you can add just the Talmudic (or Biblical…) conjugation of a root, or all of them. In the verb list, the ＋ button and “Add all” follow the form filter.
 - **Making decks.** Create decks on the Flashcards page. Throughout the dictionary an **Adding to** bar shows which deck new cards go into, and a ＋ button sits next to every root, every word built from a root, every grammar term, and (in the side panel when you tap a form) every single conjugated form. Tap ＋ to add, ✓ to remove. A verb list filtered by form and type can be added in one go. If there is no deck yet, the first ＋ makes one called “My Hebrew”.
 - **Your own cards.** In a deck, **Create card** adds free front/back cards in Hebrew, Aramaic or English.
 - **A deck page** lists its roots, verb forms, words, grammar terms and own cards (each removable), with “N entries · N study cards · N ready to review”, and buttons for **Study deck**, **Multiple choice**, **Create card**, **Export TSV** (front⇥back, ready for Anki), **Rename** and **Delete**.
@@ -72,3 +73,7 @@ After editing, run `python3 build.py` to regenerate `index.html`.
 ## Caveats
 
 Forms are standard paradigm forms as printed in reference grammars; not every form of every binyan is attested for every root in the ancient texts. The strong-verb templates are exact only for regular roots.
+
+## Prefixes & particles
+
+Each form of Hebrew has a **Prefixes & particles** tab (data in `src/d_parts.js`). It opens on a map of topics grouped into prefixes, endings and small words, with a “Taking a word apart” example that peels a word into its pieces. Each topic page explains what the particle is, how to spot it and what to watch out for, shows a real example sentence with the particle highlighted, and lists every form with its meaning (tap for the breakdown, ＋ to add it to a flashcard deck).
