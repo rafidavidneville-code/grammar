@@ -99,7 +99,7 @@ function engl(m){if(!m)return null;m=m.split(/[;,]/)[0].trim().replace(/\bonesel
  const [w,...rest]=m.split(' ');const R=rest.length?' '+rest.join(' '):'';const e=engVerb(w);return{v:m,p:e.p+R,i:e.i+R,n:e.n+R}}
 
 /* ---------- state ---------- */
-const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},psec:{},nik:true,aff:true,gl:true,sel:null,dtab:'verbs',prefsAt:0};
+const st={lang:'bh',view:'verbs',bin:{},weak:{},root:{},exr:{},psec:{},nik:true,aff:true,gl:true,sel:null,dtab:'verbs',prefsAt:0};
 try{const o=JSON.parse(localStorage.getItem('hva')||'{}');for(const k of ['nik','aff','gl','prefsAt'])if(k in o)st[k]=o[k]}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('hva',JSON.stringify({nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt}))}catch(e){}};
 const save=()=>{st.prefsAt=Date.now();saveLocal();queueSync()};
@@ -203,22 +203,26 @@ function diffList(lang,forms,cmp,gl,meta){let total=0;
  return howto(`<b>What’s different:</b> each row shows what the regular pattern would produce from these root letters (crossed out) and the real form. ${total} forms differ.`)+`<div class="grid">${cards}</div>`}
 
 /* ---------- views ---------- */
+function ppCard(lang,b,f){const d=lang.derived;return `<div class="card" style="max-width:520px"><h3>Main forms<small>irregular in this pattern</small></h3><p class="use">${bidi(`Roots of this class change shape in ${b.heb}. Here are its first forms; the full pattern follows the class row in Irregular roots → Across all patterns.`)}</p><table><tbody>${f.pp.split(' ').map((s,i)=>`<tr><td class="p">${esc(d.labels[i])}</td><td>${formBtn(s,{bin:b.heb,T:d.labels[i],p:d.lp[i],kind:''})}</td></tr>`).join('')}</tbody></table></div>`}
+/* the roots in the dictionary that are really used in pattern b: regular ones, irregular ones with full tables, and irregular ones with main forms only */
+function patRoots(lk,lang,b){const xs=(RT[lk]||[]).filter(e=>e.m[b.gt]).map(e=>({e,f:rootForms(lang,e,b.gt)})).filter(x=>x.f),by=(a,c)=>a.e.r.localeCompare(c.e.r,'he');
+ return{reg:xs.filter(x=>!x.e.like&&!x.f.pp).sort(by),irr:xs.filter(x=>x.e.like&&!x.f.pp).sort(by),pp:xs.filter(x=>x.f.pp).sort(by)}}
 function vVerbs(lang){
  const bi=st.bin[st.lang]||0,b=lang.binyanim[bi];const key=st.lang+bi;const sub=st.vsub||'tables';
- const rootStr=st.root[key]||b.root;const root=parseRoot(rootStr);const isDef=rootStr===b.root;
- const warn=detectWeak(root);const forms={};for(const k in b.t)forms[k]=b.t[k].split(' ').map(t=>fill(t,root)).join(' ');
  const head=`<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
  <div class="head"><div><h2>${esc(b.name)}</h2><p class="kicker">${bidi(esc(b.short))} · ${codeBadge(b.code)} · ${term(b.gt||'binyan','About this pattern')}</p></div><div class="he big">${esc(b.heb)}</div></div>
  ${subSeg('vsub',[['tables','Tables'],['about','How it works']],sub)}`;
  if(sub==='about')return howto('How this pattern is built and what it means. Switch to “Tables” to see every form.')+head+codeLine(b.code)+infoBlocks([['What it does',b.meaning],['How to recognise it',b.spot,'spot']])+notesCards(b.notes);
- return howto('Choose a verb pattern (בִּנְיָן). “Tables” shows every form; “How it works” explains the pattern. Tap any form to see how it is built.')+head+
- `<div class="rootbox"><label for="rootIn">Root:</label><input id="rootIn" value="${esc(rootStr)}" maxlength="8" aria-label="Root letters" autocomplete="off">
- ${lang.presets.map(r=>`<button class="btn he" data-root="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn" data-root="${esc(b.root)}">Reset</button>
- <span style="color:var(--mute);font-size:15px">${isDef?`Example root <span class="he">${esc(b.root)}</span> “${esc(b.gl.v.replace(/^be /,''))}”`:'Your root — English meanings hidden'}</span></div>
- ${warn.length&&!isDef?`<p class="warn">Careful: ${bidi(esc(warn.join('; ')))}. This chart shows the regular pattern only — see <button class="term" data-go="weak">Irregular roots</button>.</p>`:''}
- ${anatomy(lang,forms,rootStr)}
- ${tenseCards(lang,forms,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},isDef?b.gl:null)}`}
-
+ const P=patRoots(st.lang,lang,b),all=[...P.reg,...P.irr,...P.pp],defR=strip(b.root);
+ const pick=all.find(x=>x.e.r===st.exr[key])||all.find(x=>x.e.r===defR)||P.reg[0]||all[0];
+ const intro=howto('Choose a verb pattern (בִּנְיָן). “Tables” shows every form of a root that is really used in this pattern — pick another from the list. “How it works” explains the pattern. Tap any form to see how it is built.')+head;
+ if(!pick)return intro+`<p class="use">No root in the dictionary uses this pattern yet.</p>`;
+ const e=pick.e,f=pick.f,gl=engl(e.m[b.gt]),cmp=e.like&&b===lang.binyanim[0]?naiveForms(lang,e.rp||e.r,e.v):null;
+ const grp=(t,xs)=>xs.length?`<optgroup label="${t}">${xs.map(x=>`<option value="${esc(x.e.r)}"${x===pick?' selected':''}>${esc(x.e.r)} — ${esc(x.e.m[b.gt])}</option>`).join('')}</optgroup>`:'';
+ return intro+`<div class="rootbox"><label for="selExRoot">Example root</label><select id="selExRoot">${grp('Regular roots',P.reg)}${grp('Irregular roots',P.irr)}${grp('Irregular — main forms only',P.pp)}</select>
+ <span class="rbn">“${esc(e.m[b.gt])}” · ${all.length} root${all.length===1?'':'s'} in the dictionary use <span class="he">${esc(b.heb)}</span></span><button class="linkbtn" data-openroot="${esc(e.r)}">All patterns of <span class="he">${esc(e.r)}</span> →</button></div>
+ ${f.pp?ppCard(lang,b,f):`${e.like?`<p class="use">${bidi(esc(`An irregular root (${clsName(lang,e)}): highlighted forms differ from the regular pattern.`))}</p>`:''}${cmp?irrKey():''}${anatomy(lang,f,e.rp||e.r)}
+ ${tenseCards(lang,f,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name),cid:{lk:st.lang,r:e.r,bk:b.gt}},gl,{cmp})}`}`}
 function vWeak(lang){
  const wi=st.weak[st.lang]||0,w=lang.weak[wi];const sub=st.wsub||'table';const cmp=naiveForms(lang,w.root);
  const top=seg('weak')+howto('A <b>weak root</b> has a letter that drops out, merges or turns into a vowel, so some of its forms break the regular pattern. Pick a class: “Table” shows all its forms with the irregular ones highlighted, “What’s different” lists only those, and “Notes” explains why.')+
@@ -269,7 +273,7 @@ function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyan
  const b=lang.binyanim.find(x=>x.gt===bk);const f=rootForms(lang,e,bk);const w=e.like?paradigm(lang,e.like):null;
  const forms=ORDER.filter(l=>x.by[l]),nForms=forms.length;
  let body;
- if(f&&f.pp){const d=lang.derived;body=`<div class="card" style="max-width:520px"><h3>Main forms<small>irregular in this pattern</small></h3><p class="use">${bidi(`Roots of this class change shape in ${b.heb}. Here are its first forms; the full pattern follows the class row in Irregular roots → Across all patterns.`)}</p><table><tbody>${f.pp.split(' ').map((s,i)=>`<tr><td class="p">${esc(d.labels[i])}</td><td>${formBtn(s,{bin:b.heb,T:d.labels[i],p:d.lp[i],kind:''})}</td></tr>`).join('')}</tbody></table></div>`}
+ if(f&&f.pp)body=ppCard(lang,b,f);
  else if(f){const cmp=e.like&&b===lang.binyanim[0]?naiveForms(lang,e.rp||e.r,e.v):null;body=(cmp?irrKey():'')+`<p class="use addhint">Tap a form to see how it’s built — and to add just that form to <b>${esc(tName())}</b>.</p>`+tenseCards(lang,f,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name),cid:{lk,r:e.r,bk}},engl(e.m[bk]),{cmp})}
  else body='<p>No table available.</p>';
  return `<button class="back" data-vr="">← All verbs</button>${addBar()}
@@ -731,6 +735,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 document.addEventListener('submit',e=>{if(e.target.id==='aform'){e.preventDefault();accSubmit()}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
+ if(tg.id==='selExRoot'){st.exr[st.lang+(st.bin[st.lang]||0)]=tg.value;resetPanel();render();return}
  if(tg.dataset.addroot!==undefined&&tg.value){deckSet(tg.dataset.addroot,[tg.value],true);toast('Root added');render();return}
  if(tg.id==='selTarget'){if(tg.value==='__new'){st.newTarget=true;render();const i=$('#newTargetName');if(i)i.focus()}else{S.target=tg.value;st.newTarget=false;saveSet();render();toast(`Cards you add now go into “${tName()}”`)}return}
  if(tg.id==='selVt'){st.vty=tg.value;render();return}

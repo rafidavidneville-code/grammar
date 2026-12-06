@@ -64,7 +64,8 @@ bh:[
 {r:'ילד',like:'ישב',m:{qal:'bear',nifal:'be born',hifil:'father'},pp:{nifal:'נוֹ+לַד יִ+וָּלֵד נוֹ+לָד',hifil:'הוֹ+לִיד יוֹ+לִיד מוֹ+לִיד'},w:[['יֶלֶד','child'],['מוֹלֶדֶת','kindred, birthplace'],['תּוֹלְדוֹת','generations']]},
 {r:'רום',like:'קום',m:{qal:'be high',hifil:'raise'},pp:{hifil:'הֵ+רִים יָ+רִים מֵ+רִים'},w:[['מָרוֹם','height'],['תְּרוּמָה','contribution, offering']]},
 {r:'פנה',like:'בנה',m:{qal:'turn',hifil:'turn (something)'},pp:{hifil:'הִ+פְנָה יַ+פְנֶה מַ+פְנֶה'},w:[['פָּנִים','face'],['פִּנָּה','corner'],['לִפְנֵי','before']]},
-{r:'ברא',like:'מצא',m:{qal:'create',nifal:'be created'},pp:{nifal:'נִ+בְרָא יִ+בָּרֵא נִ+בְרָא'},w:[['בְּרִיאָה','something new, a creation']]}
+{r:'ברא',like:'מצא',m:{qal:'create',nifal:'be created'},pp:{nifal:'נִ+בְרָא יִ+בָּרֵא נִ+בְרָא'},w:[['בְּרִיאָה','something new, a creation']]},
+{r:'הלך',like:'ישב',m:{qal:'walk',hitpael:'walk about',hifil:'lead'},pp:{hifil:'הוֹ+לִיךְ יוֹ+לִיךְ מוֹ+לִיךְ'},w:[['מַהֲלָךְ','journey, walk'],['הֵלֶךְ','traveller'],['הֲלִיכָה','going, procession']]},
 ],
 ba:[
 {r:'כתב',m:{peal:'write',itpeel:'be written'},w:[['כְּתָבָא','document'],['כְּתוּבָּה','marriage contract'],['דִּכְתִיב','as it is written']]},
@@ -142,6 +143,7 @@ mh:[
 {r:'זרק',m:{qal:'sprinkle'},w:[['זְרִיקָה','sprinkling (of blood)']]},
 {r:'משך',m:{qal:'pull'},w:[['מְשִׁיכָה','pulling (a way of acquiring)']]},
 {r:'בדק',m:{qal:'check'},w:[['בְּדִיקָה','inspection']]},
+{r:'כשר',m:{piel:'make fit',hifil:'make susceptible',hofal:'be made susceptible'},w:[['כָּשֵׁר','fit; kosher'],['הֶכְשֵׁר','preparation; susceptibility to impurity'],['מַכְשִׁירִין','“Preparations”, a tractate of the Mishnah']]},
 {r:'פרש',m:{qal:'withdraw',hifil:'set aside'},w:[['פְּרִישָׁה','separation'],['פָּרוּשׁ','Pharisee; abstinent']]},
 {r:'ילד',like:'ישב',m:{qal:'bear'},w:[['וָלָד','offspring'],['יוֹלֶדֶת','woman after childbirth']]},
 {r:'דון',like:'קום',m:{qal:'judge'},w:[['דִּין','law, judgement'],['דַּיָּן','judge']]},
