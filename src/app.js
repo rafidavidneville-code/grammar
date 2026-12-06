@@ -158,13 +158,13 @@ function termDetail(k,only){const t=G[k];const ex=exHTML(t,only);const more=only
  <div class="ex"><b class="lbl">In English</b><ul>${t.en.map(e=>`<li>${bidi(e)}</li>`).join('')}</ul></div>
  ${ex?`<div class="hxs"><b class="lbl">In ${only&&only!=='all'?esc(LNAME[only]):'each form of Hebrew'}</b>${ex}</div>`:''}
  ${t.n?`<p class="note">${bidi(esc(t.n))}</p>`:''}
- <div class="mact">${more?`<button class="btn" data-term="${k}" data-only="all">Examples from every form</button>`:''}${st.lang!=='terms'?`<button class="btn" data-goterm="${k}">Open the dictionary</button>`:''}</div>`}
-function termItem(k){const t=G[k];return `<button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${bidi(esc(t.t))}${t.code?` <span class="code">${esc(t.code)}</span>`:''}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${bidi(esc(t.b))}</span><span class="tmore">More detail →</span></button>`}
+ <div class="mact">${addItemBtn({t:'g',k})}${more?`<button class="btn" data-term="${k}" data-only="all">Examples from every form</button>`:''}${st.lang!=='terms'?`<button class="btn" data-goterm="${k}">Open the dictionary</button>`:''}</div>`}
+function termItem(k){const t=G[k];return `<div class="tcw"><button class="tcard" data-term="${k}" aria-haspopup="dialog"><span class="tt"><b>${bidi(esc(t.t))}${t.code?` <span class="code">${esc(t.code)}</span>`:''}</b><span class="he">${esc(t.h)}</span></span><span class="tb">${bidi(esc(t.b))}</span><span class="tmore">More detail →</span></button>${addItemBtn({t:'g',k},true)}</div>`}
 function vTerms(){const q=(st.q||'').toLowerCase(),fl=st.tl||'all',fc=st.tc||'all';
  const ks=Object.keys(G).filter(k=>{const t=G[k];if(fl!=='all'&&!t.L.includes(fl))return false;if(fc!=='all'&&t.c!==fc)return false;if(!q)return true;
   return (t.t+' '+t.h+' '+t.b+' '+t.d+' '+t.en.join(' ')+' '+Object.values(t.x||{}).flat(2).join(' ')).toLowerCase().includes(q)});
  const byCat=Object.keys(GC).filter(c=>fc==='all'||c===fc).map(c=>{const kk=ks.filter(k=>G[k].c===c);return kk.length?`<h3 class="cath">${esc(GC[c])} <small>${kk.length}</small></h3><div class="tgrid">${kk.map(k=>termItem(k)).join('')}</div>`:''}).join('');
- return `<h2>Grammar dictionary</h2><p class="meaning">Every grammar term used on this site, with its Hebrew name and a one-line meaning. Tap a term for the full explanation, English examples and pointed Hebrew and Aramaic examples.</p>
+ return `<h2>Grammar dictionary</h2>${addBar()}<p class="meaning">Every grammar term used on this site, with its Hebrew name and a one-line meaning. Tap a term for the full explanation, English examples and pointed Hebrew and Aramaic examples.</p>
  <div class="dfilt"><input class="search" id="q" type="search" placeholder="Search in English or Hebrew" value="${esc(st.q||'')}" aria-label="Search terms">
  <label class="sel"><span>Form</span><select id="selTl">${['all',...ORDER].map(l=>`<option value="${l}"${fl===l?' selected':''}>${l==='all'?'All forms':esc(LNAME[l])}</option>`).join('')}</select></label>
  <label class="sel"><span>Topic</span><select id="selTc">${['all',...Object.keys(GC)].map(c=>`<option value="${c}"${fc===c?' selected':''}>${c==='all'?'All topics':esc(GC[c])}</option>`).join('')}</select></label></div>
@@ -178,7 +178,7 @@ function tenseCards(lang,forms,meta,gl,opt){opt=opt||{};
   const ps=(lang.persons[T.k]||'').split(' ');const fs=forms[T.k].split(' ');const cf=opt.cmp&&opt.cmp[T.k]?opt.cmp[T.k].split(' '):null;
   const rows=ps.map((p,i)=>{const s=fs[i];if(s===undefined)return'';const g=st.gl?gloss(gl,T.kind,p):'';
    const irr=!!(cf&&cf[i]&&s!=='-'&&cf[i]!=='-'&&NFC(cf[i])!==NFC(s));const hl=opt.hl&&opt.hl.k===T.k&&opt.hl.p===p;
-   return `<tr${hl?' class="hlr"':''}><td class="p">${esc(PL[p]||p)}<span class="he">${esc(lang.pron[p]||'')}</span></td><td>${formBtn(s,Object.assign({p,T:T.n,kind:T.kind,g},meta,irr?{reg:cf[i]}:{}),irr?'irr':'')}</td>${st.gl?`<td class="g">${esc(g)}</td>`:''}</tr>`}).join('');
+   return `<tr${hl?' class="hlr"':''}><td class="p">${esc(PL[p]||p)}<span class="he">${esc(lang.pron[p]||'')}</span></td><td>${formBtn(s,Object.assign({p,T:T.n,tk:T.k,kind:T.kind,g},meta,irr?{reg:cf[i]}:{}),irr?'irr':'')}</td>${st.gl?`<td class="g">${esc(g)}</td>`:''}</tr>`}).join('');
   return `<div class="card"><h3>${term(T.term,T.n)}<small>${esc(T.sub||'')}</small></h3>${T.use?`<p class="use">${bidi(esc(T.use))}</p>`:''}<table><tbody>${rows}</tbody></table></div>`}).join('')+'</div>'}
 const subSeg=(key,items,cur)=>`<div class="seg sub" role="tablist">${items.map(([v,n])=>`<button role="tab" aria-selected="${v===cur}" data-sub="${key}:${v}">${esc(n)}</button>`).join('')}</div>`;
 const irrKey=()=>`<p class="irrkey"><span class="irrdemo">Highlighted</span> forms differ from the regular pattern. Tap one to see what the regular pattern would have given.</p>`;
@@ -257,78 +257,115 @@ function vVerbDict(){
  const total=fl==='all'?all.length:all.filter(x=>x.by[fl]).length;
  const card=x=>{const lk=fl==='all'?ORDER.find(l=>x.by[l]):fl,e=x.by[lk];const irr=ORDER.filter(l=>x.by[l]&&x.by[l].like&&(fl==='all'||l===fl));
   const cls=fl!=='all'?clsName(L[fl],e):irr.length?'irregular · '+clsName(L[irr[0]],x.by[irr[0]]):'regular';
-  return `<button class="rcard" data-vr="${esc(x.r)}"><span class="rtop"><span class="he rr">${esc(x.r)}</span>${inDecks(x.r).length?'<span class="indeck" title="In a study deck">✓ deck</span>':''}<span class="rdots" aria-label="Found in: ${ORDER.filter(l=>x.by[l]).map(l=>SHORT[l]).join(', ')}">${ORDER.map(l=>x.by[l]?`<span class="ldot" data-l="${l}" title="${esc(L[l].name)}"></span>`:'<span class="ldot off"></span>').join('')}</span></span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(cls))}</span></button>`};
+  return `<div class="rcw"><button class="rcard" data-vr="${esc(x.r)}"><span class="rtop"><span class="he rr">${esc(x.r)}</span><span class="rdots" aria-label="Found in: ${ORDER.filter(l=>x.by[l]).map(l=>SHORT[l]).join(', ')}">${ORDER.map(l=>x.by[l]?`<span class="ldot" data-l="${l}" title="${esc(L[l].name)}"></span>`:'<span class="ldot off"></span>').join('')}</span></span><span class="rm">${esc(Object.values(e.m).slice(0,2).join(' · '))}</span><span class="rc">${bidi(esc(cls))}</span></button>${addRootBtn(x.r,true)}</div>`};
 LASTV=items.map(x=>x.r);
- return `<h2>Verb dictionary</h2>`+howto('Every verb root on the site, written without vowels the way roots are listed. The coloured dots show which forms of Hebrew use it. Tap a root to see it conjugated in every pattern — past, future, present, command and infinitive — with the words built from it, and to practise it with flashcards.')+
+ return `<h2>Verb dictionary</h2>`+addBar()+howto('Every verb root on the site, written without vowels the way roots are listed. The coloured dots show which forms of Hebrew use it. Tap a root to see it conjugated in every pattern — past, future, present, command and infinitive — with the words built from it, and to practise it with flashcards.')+
  `<div class="seg ffilt" role="tablist" aria-label="Form of Hebrew"><button role="tab" aria-selected="${fl==='all'}" data-vfl="all">All forms</button>${ORDER.map(l=>`<button role="tab" aria-selected="${fl===l}" data-vfl="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>
  <div class="dfilt"><input class="search" id="vq" type="search" placeholder="Search a root or an English meaning" value="${esc(st.vq||'')}" aria-label="Search verbs">
  <label class="sel"><span>Type</span><select id="selVt">${types.map(([v,n])=>`<option value="${esc(v)}"${ty===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
- <div class="vbar"><p class="count">${items.length} of ${total} roots${fl!=='all'?' in '+esc(L[fl].name):' across all four forms'}</p>${bulkDeckHTML(items.length)}</div>${st.bulkMsg?`<p class="flash" role="status">${esc(st.bulkMsg)}</p>`:''}
+ <div class="vbar"><p class="count">${items.length} of ${total} roots${fl!=='all'?' in '+esc(L[fl].name):' across all four forms'}</p>${items.length?`<button class="btn" data-bulkadd="1">＋ Add ${items.length===1?'this root':'all '+items.length} to ${esc(tName())}</button>`:''}</div>
  <div class="rgrid">${items.map(card).join('')||'<p>No roots match.</p>'}</div>`}
 function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyanim.some(b=>b.gt===k));const bk=st.rbin&&keys.includes(st.rbin)?st.rbin:keys[0];
  const b=lang.binyanim.find(x=>x.gt===bk);const f=rootForms(lang,e,bk);const w=e.like?paradigm(lang,e.like):null;
  const forms=ORDER.filter(l=>x.by[l]),nForms=forms.length;
  let body;
  if(f&&f.pp){const d=lang.derived;body=`<div class="card" style="max-width:520px"><h3>Main forms<small>irregular in this pattern</small></h3><p class="use">${bidi(`Roots of this class change shape in ${b.heb}. Here are its first forms; the full pattern follows the class row in Irregular roots → Across all patterns.`)}</p><table><tbody>${f.pp.split(' ').map((s,i)=>`<tr><td class="p">${esc(d.labels[i])}</td><td>${formBtn(s,{bin:b.heb,T:d.labels[i],p:d.lp[i],kind:''})}</td></tr>`).join('')}</tbody></table></div>`}
- else if(f){const cmp=e.like&&b===lang.binyanim[0]?naiveForms(lang,e.rp||e.r,e.v):null;body=(cmp?irrKey():'')+tenseCards(lang,f,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},engl(e.m[bk]),{cmp})}
+ else if(f){const cmp=e.like&&b===lang.binyanim[0]?naiveForms(lang,e.rp||e.r,e.v):null;body=(cmp?irrKey():'')+`<p class="use addhint">Tap a form to see how it’s built — and to add just that form to <b>${esc(tName())}</b>.</p>`+tenseCards(lang,f,{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name),cid:{lk,r:e.r,bk}},engl(e.m[bk]),{cmp})}
  else body='<p>No table available.</p>';
- return `<button class="back" data-vr="">← All verbs</button>
+ return `<button class="back" data-vr="">← All verbs</button>${addBar()}
  <div class="fsw"><span class="fswl">${nForms>1?'Show this root in':'Found only in'}</span>${nForms>1?`<div class="seg" role="tablist" aria-label="Form of Hebrew">${forms.map(l=>`<button role="tab" aria-selected="${l===lk}" data-vf="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>`:`<span class="fsone"><span class="ldot" data-l="${lk}"></span> ${esc(L[lk].name)}</span>`}</div>
  <div class="rhead"><div><span class="he rbig">${esc(e.r)}</span><p class="kicker">${e.like?`Irregular · ${bidi(esc(w?w.name:''))} · conjugates like <span class="he">${esc(strip(e.like))}</span> · ${term(w&&w.gt||'weak','About this class')}`:`Regular root · ${term('strong','What “regular” means')}`}</p></div>
- <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms</button>`:''}${deckAddHTML(e.r)}</div></div>
+ <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms</button>`:''}${addRootBtn(e.r)}</div></div>
  <div class="rcols"><div><h3 class="sech">Meanings</h3><ul class="mlist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<li><button class="mbtn" data-rbin="${k}"${k===bk?' aria-current="true"':''}><span class="he">${esc(bb.heb)}</span> ${codeBadge(bb.code)}</button> ${esc(e.m[k])}</li>`}).join('')}</ul></div>
- <div><h3 class="sech">Words from this root</h3><div class="wlist">${(e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')||'<p class="use">None listed yet.</p>'}</div></div></div>
+ <div><h3 class="sech">Words from this root</h3><div class="wlist">${(e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span>${addItemBtn({t:'w',lk,r:e.r,he:x[0],en:x[1]},true)}</div>`).join('')||'<p class="use">None listed yet.</p>'}</div></div></div>
  <h3 class="sech">Conjugation in <span class="he">${esc(b.heb)}</span> — “${esc(e.m[bk])}”</h3>
  <div class="seg" role="tablist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<button role="tab" aria-selected="${k===bk}" data-rbin="${k}"><span class="he" style="font-size:18px">${esc(bb.heb)}</span></button>`}).join('')}</div>
  ${body}`}
 
 /* ---------- flashcards: spaced repetition ---------- */
 const SRS_KEY='hva-srs';
-/* study decks: [{id, name, roots:[unpointed root…]}] — a deck picks roots; forms and tenses come from the deck settings */
-const cleanDecks=a=>Array.isArray(a)?a.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string'&&Array.isArray(d.roots)).slice(0,50).map(d=>({id:d.id.slice(0,40),name:d.name.slice(0,40),roots:[...new Set(d.roots.filter(r=>typeof r==='string'&&r.length<12))].slice(0,500)})):[];
-const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',deck:'',newPerDay:15,typing:false},decks:[]};
+/* ---------- study decks ----------
+   deck = {id, name, roots:[unpointed root…], items:[…]}
+   items: {t:'f',id:'lk|root|pattern|tense|person'}  one verb form
+          {t:'w',lk,r,he,en}                         a word from a root's word list
+          {t:'g',k}                                  a grammar term
+          {t:'c',id,f,b}                             a card the learner wrote
+   A root gives all its conjugation cards (filtered by the study settings); every other item is one card. */
+const VID=/^(bh|ba|mh|mod)\|[^|]{2,10}\|[a-z]{2,10}\|[a-z]{2,6}\|[^|]{1,8}$/;
+const S_=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+function cleanItem(i){if(!i||typeof i!=='object')return null;
+ if(i.t==='f'&&typeof i.id==='string'&&VID.test(i.id))return{t:'f',id:i.id};
+ if(i.t==='w'&&typeof i.he==='string'&&i.he&&ORDER.includes(i.lk))return{t:'w',lk:i.lk,r:S_(i.r,10),he:S_(i.he,60),en:S_(i.en,160)};
+ if(i.t==='g'&&typeof i.k==='string'&&G[i.k])return{t:'g',k:i.k};
+ if(i.t==='c'&&typeof i.id==='string'&&(i.f||i.b))return{t:'c',id:S_(i.id,24),f:S_(i.f,300),b:S_(i.b,600)};
+ return null}
+const itemKey=i=>i.t==='f'?i.id:i.t==='w'?'w|'+i.lk+'|'+i.he:i.t==='g'?'g|'+i.k:'c|'+i.id;
+const cleanDecks=a=>Array.isArray(a)?a.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string').slice(0,50).map(d=>{const seen=new Set(),items=[];
+ for(const x of Array.isArray(d.items)?d.items:[]){const c=cleanItem(x);if(c&&!seen.has(itemKey(c))){seen.add(itemKey(c));items.push(c)}}
+ return{id:d.id.slice(0,40),name:d.name.slice(0,40),roots:[...new Set((Array.isArray(d.roots)?d.roots:[]).filter(r=>typeof r==='string'&&r.length<12))].slice(0,500),items:items.slice(0,1500)}}):[];
+const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',deck:'',target:'',newPerDay:15,typing:false},decks:[]};
  try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;o.owner=x.owner||'';o.decks=cleanDecks(x.decks);Object.assign(o.set,x.set||{})}}catch(e){}return o})();
 const saveSrsLocal=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
 const saveSrs=()=>{saveSrsLocal();queueSync()};
 const saveSet=()=>{st.prefsAt=Date.now();saveLocal();saveSrs()};
 const TCAT={perf:'past',past:'past',wayy:'narrative',impf:'future',fut:'future',ptc:'present',pres:'present',prs:'present',imv:'imperative',inf:'infinitive',ptp:'participle'};
 const TCN={past:'Past / perfect',future:'Future / imperfect',present:'Present / participle',imperative:'Imperative',infinitive:'Infinitive',narrative:'Biblical narrative past',participle:'Passive participle'};
-let cardCache={k:'',list:[]},cur=null;
+let cur=null;const CC=new Map();
 const decks=()=>srs.decks||(srs.decks=[]);
 const deckById=id=>decks().find(d=>d.id===id);
-function makeDeck(name){const d={id:'d'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),name:String(name||'').trim().slice(0,40)||'Deck '+(decks().length+1),roots:[]};decks().push(d);return d}
-function deckSet(id,rs,on){const d=deckById(id);if(!d)return 0;let n=0;for(const r of rs){const has=d.roots.includes(r);if(on&&!has){d.roots.push(r);n++}else if(!on&&has){d.roots=d.roots.filter(x=>x!==r);n++}}if(n){saveSet();cardCache.k='';cur=null}return n}
-const inDecks=r=>decks().filter(d=>d.roots.includes(r));
+const newId=p=>p+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+function makeDeck(name){const d={id:newId('d'),name:String(name||'').trim().slice(0,40)||(decks().length?'Deck '+(decks().length+1):'My Hebrew'),roots:[],items:[]};decks().push(d);return d}
+const targetDeck=()=>deckById(srs.set.target)||decks()[0]||null;
+function ensureTarget(){const d=targetDeck()||makeDeck('My Hebrew');srs.set.target=d.id;return d}
+const tName=()=>{const t=targetDeck();return t?t.name:'My Hebrew'};
+const touched=()=>{saveSet();CC.clear()};
+const entryCount=d=>d.roots.length+d.items.length;
+const hasRoot=(d,r)=>!!d&&d.roots.includes(r);
+const hasItem=(d,it)=>!!d&&d.items.some(x=>itemKey(x)===itemKey(it));
+function deckSet(id,rs,on){const d=deckById(id);if(!d)return 0;let n=0;for(const r of rs){const has=d.roots.includes(r);if(on&&!has){d.roots.push(r);n++}else if(!on&&has){d.roots=d.roots.filter(x=>x!==r);n++}}if(n)touched();return n}
+function itemToggle(d,it,on){const k=itemKey(it),i=d.items.findIndex(x=>itemKey(x)===k);if(on&&i<0)d.items.push(it);else if(!on&&i>-1)d.items.splice(i,1);else return false;touched();return true}
 const firstMeaning=r=>{const x=rootIndex().find(y=>y.r===r);if(!x)return'';const e=x.by[ORDER.find(l=>x.by[l])];return Object.values(e.m)[0]||''};
-function deckAddHTML(r){const ds=decks(),n=inDecks(r).length;
- return `<details class="deckadd" id="deckadd"${st.deckAddOpen?' open':''}><summary class="btn${n?' on':''}">${n?`✓ In ${n} deck${n>1?'s':''}`:'＋ Add to deck'}</summary><div class="dmenu dkmenu">
- ${ds.length?`<p class="dkh">Study decks with <span class="he">${esc(r)}</span></p>`+ds.map(d=>`<label><input type="checkbox" data-deckroot="${esc(d.id)}"${d.roots.includes(r)?' checked':''}><span class="dkn">${esc(d.name)}</span><small>${d.roots.length}</small></label>`).join(''):'<p class="dkh">You have no study decks yet. Name one to start it with this root.</p>'}
- <div class="dknew"><input id="newDeckName" data-enter="newDeckAdd" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckAdd">Create &amp; add</button></div></div></details>`}
-function bulkDeckHTML(n){if(!n)return'';const ds=decks();
- return `<details class="deckadd bulk" id="deckbulk"${st.deckBulkOpen?' open':''}><summary class="btn">＋ Add ${n===1?'this root':`these ${n} roots`} to a deck</summary><div class="dmenu dkmenu">
- ${ds.length?'<p class="dkh">Add to</p>'+ds.map(d=>`<button class="dkrow" data-bulkdeck="${esc(d.id)}"><span class="dkn">${esc(d.name)}</span><small>${d.roots.length}</small></button>`).join(''):''}
- <div class="dknew"><input id="newDeckNameB" data-enter="newDeckBulk" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckBulk">Create &amp; add</button></div></div></details>`}
-function myDecksHTML(){const ds=decks(),all=rootIndex().map(x=>x.r);
- return `<details class="deckset mydecks" id="mydecks"${st.myDecksOpen||!ds.length?' open':''}><summary>My study decks (${ds.length})</summary><div class="dsin">
- <p class="use">A deck is your own list of verbs to practise together. Add roots below, or in the <button class="linkbtn" data-lang="verbs">verb dictionary</button>: open a root and tap “Add to deck”, or add every root that matches your filters at once. Which forms of Hebrew and which verb forms you are tested on comes from the deck settings above.</p>
- ${ds.map(d=>`<div class="dk"><div class="dkt">${st.renDeck===d.id?`<input id="renIn" data-enter="renSave" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"><button class="btn" id="renSave" data-rensave="${esc(d.id)}">Save</button>`:`<span class="dkname"><b>${esc(d.name)}</b><small>${d.roots.length} root${d.roots.length===1?'':'s'}</small></span>`}
-  <span class="dkbtns"><button class="btn pri" data-studydeck="${esc(d.id)}"${d.roots.length?'':' disabled'}>Study</button>${st.renDeck===d.id?'':`<button class="btn" data-rendeck="${esc(d.id)}">Rename</button>`}<button class="btn" data-deldeck="${esc(d.id)}">${st.delAsk===d.id?'Tap again to delete':'Delete'}</button></span></div>
-  <div class="rchips">${d.roots.map(r=>`<span class="rchip"><button class="he" data-openroot="${esc(r)}" title="Open in the verb dictionary">${esc(r)}</button><button class="x" data-rmroot="${esc(d.id)}" data-r="${esc(r)}" aria-label="Remove ${esc(r)} from ${esc(d.name)}">×</button></span>`).join('')}
-  <select class="addroot" data-addroot="${esc(d.id)}" aria-label="Add a root to ${esc(d.name)}"><option value="">＋ Add a root…</option>${all.filter(r=>!d.roots.includes(r)).map(r=>`<option value="${esc(r)}">${esc(r)} — ${esc(firstMeaning(r))}</option>`).join('')}</select></div></div>`).join('')}
- <div class="dknew"><input id="newDeckName2" data-enter="newDeckCreate" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckCreate">Create deck</button></div></div></details>`}
+let toastT=null;
+function toast(msg){const t=$('#toast');if(!t)return;t.textContent=msg;t.hidden=false;requestAnimationFrame(()=>t.classList.add('on'));clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('on');setTimeout(()=>{if(!t.classList.contains('on'))t.hidden=true},300)},2600)}
+/* add-to-deck controls used across the dictionary */
+function addBar(){const ds=decks(),t=targetDeck();
+ return `<div class="addbar"><span class="abl">Adding to</span>${ds.length?`<select id="selTarget" aria-label="Deck that cards you add go into">${ds.map(d=>`<option value="${esc(d.id)}"${t&&t.id===d.id?' selected':''}>${esc(d.name)} (${entryCount(d)})</option>`).join('')}<option value="__new">New deck…</option></select>`:`<b>My Hebrew</b><small>made when you add your first card</small>`}
+ ${st.newTarget?`<span class="abnew"><input id="newTargetName" data-enter="newTargetOk" placeholder="New deck name" maxlength="40" aria-label="New deck name"><button class="btn" id="newTargetOk">Create</button></span>`:''}${t?`<button class="linkbtn" data-fv="deck" data-deck="${esc(t.id)}">Open deck</button>`:''}</div>`}
+function addRootBtn(r,small){const on=hasRoot(targetDeck(),r),lbl=(on?'Remove from ':'Add to ')+tName();
+ return small?`<button class="addb${on?' on':''}" data-qadd="${esc(r)}" aria-pressed="${on}" aria-label="${esc(lbl)}: ${esc(r)}" title="${esc(lbl)}">${on?'✓':'＋'}</button>`
+ :`<button class="btn addt${on?' on':''}" data-qadd="${esc(r)}" aria-pressed="${on}">${on?'✓ In '+esc(tName()):'＋ Add root to '+esc(tName())}</button>`}
+function addItemBtn(it,small){const on=hasItem(targetDeck(),it),lbl=(on?'Remove from ':'Add to ')+tName(),j=esc(JSON.stringify(it));
+ return small?`<button class="addb${on?' on':''}" data-additem="${j}" aria-pressed="${on}" aria-label="${esc(lbl)}" title="${esc(lbl)}">${on?'✓':'＋'}</button>`
+ :`<button class="btn addt${on?' on':''}" data-additem="${j}" aria-pressed="${on}">${on?'✓ In '+esc(tName()):'＋ Add to '+esc(tName())}</button>`}
+/* ---------- cards ---------- */
 function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-function allCards(){const S=srs.set,dk=!S.root&&S.deck?deckById(S.deck):null,dset=dk?new Set(dk.roots):null,key=JSON.stringify([S,dk&&dk.roots]);if(cardCache.k===key)return cardCache.list;const out=[];
- for(const lk of S.forms){const lang=L[lk];if(!lang)continue;for(const e of RT[lk]||[]){if(S.root&&e.r!==S.root)continue;if(dset&&!dset.has(e.r))continue;
+const verbCard=(lk,e,bk,T,p,s)=>({id:`${lk}|${e.r}|${bk}|${T.k}|${p}`,kind:'v',lk,e,bk,T,p,s});
+function cardFromId(id){const[lk,r,bk,tk,p]=id.split('|');const lang=L[lk];if(!lang)return null;const e=(RT[lk]||[]).find(x=>x.r===r);if(!e||!e.m[bk])return null;
+ const T=lang.tenses.find(t=>t.k===tk);if(!T||!lang.persons[tk])return null;const f=rootForms(lang,e,bk);if(!f||f.pp||!f[tk])return null;
+ const i=lang.persons[tk].split(' ').indexOf(p),s=f[tk].split(' ')[i];return i<0||!s||s==='-'?null:verbCard(lk,e,bk,T,p,s)}
+function itemCard(it){if(it.t==='f')return cardFromId(it.id);if(it.t==='g'&&!G[it.k])return null;return{id:itemKey(it),kind:it.t,it}}
+function srcCards(src){const S=srs.set,out=[],seen=new Set(),push=c=>{if(c&&!seen.has(c.id)){seen.add(c.id);out.push(c)}};
+ const dk=src.deck?deckById(src.deck):null,rs=src.root?new Set([src.root]):dk?new Set(dk.roots):null;
+ if(!rs||rs.size)for(const lk of S.forms){const lang=L[lk];if(!lang)continue;for(const e of RT[lk]||[]){if(rs&&!rs.has(e.r))continue;
   for(const bk of Object.keys(e.m)){const b=lang.binyanim.find(x=>x.gt===bk);if(!b||(S.scope==='simple'&&b!==lang.binyanim[0]))continue;
    const f=rootForms(lang,e,bk);if(!f||f.pp)continue;
    for(const T of lang.tenses){if(!f[T.k]||!S.tk.includes(TCAT[T.k]))continue;const ps=lang.persons[T.k].split(' '),fs=f[T.k].split(' ');
-    ps.forEach((p,i)=>{if(fs[i]&&fs[i]!=='-')out.push({id:`${lk}|${e.r}|${bk}|${T.k}|${p}`,lk,e,bk,T,p,s:fs[i]})})}}}}
- out.sort((a,b)=>fnv(a.id)-fnv(b.id));cardCache={k:key,list:out};return out}
+    ps.forEach((p,i)=>{if(fs[i]&&fs[i]!=='-')push(verbCard(lk,e,bk,T,p,fs[i]))})}}}}
+ out.sort((a,b)=>fnv(a.id)-fnv(b.id));
+ /* single cards the learner picked come first, in the order they were added; then each root's conjugation in hash order */
+ if(dk){const one=[];for(const it of dk.items){const c=itemCard(it);if(c){const i=out.findIndex(x=>x.id===c.id);if(i>-1)out.splice(i,1);if(!one.some(x=>x.id===c.id))one.push(c)}}return one.concat(out)}
+ return out}
+function cardsFor(src){const S=srs.set,dk=src.deck?deckById(src.deck):null;
+ const key=JSON.stringify([src.root||'',src.deck||'',S.forms,S.tk,S.scope,dk&&dk.roots,dk&&dk.items]);
+ if(CC.has(key))return CC.get(key);if(CC.size>40)CC.clear();const l=srcCards(src);CC.set(key,l);return l}
+const curSrc=()=>({root:srs.set.root||'',deck:srs.set.root?'':(srs.set.deck||'')});
+const allCards=()=>cardsFor(curSrc());
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function queue(){if(srs.day!==today()){srs.day=today();srs.newDone=0;srs.extra=0;saveSrs()}const now=Date.now(),learn=[],due=[],fresh=[];
- for(const c of allCards()){const s=srs.cards[c.id];if(!s)fresh.push(c);else if(s.due<=now)(s.step!=null?learn:due).push(c)}
+function queue(list){if(srs.day!==today()){srs.day=today();srs.newDone=0;srs.extra=0;saveSrs()}const now=Date.now(),learn=[],due=[],fresh=[];
+ for(const c of list||allCards()){const s=srs.cards[c.id];if(!s)fresh.push(c);else if(s.due<=now)(s.step!=null?learn:due).push(c)}
  const by=(a,b)=>srs.cards[a.id].due-srs.cards[b.id].due;learn.sort(by);due.sort(by);
- return{learn,due,fresh:fresh.slice(0,Math.max(0,srs.set.newPerDay+(srs.extra||0)-srs.newDone))}}
+ return{learn,due,fresh:fresh.slice(0,Math.max(0,srs.set.newPerDay+(srs.extra||0)-srs.newDone)),freshAll:fresh.length}}
+const readyN=q=>q.learn.length+q.due.length+q.fresh.length;
 const MIN=6e4,DAY=864e5;
 function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,ivl:0,reps:0,lapses:0,step:0};s.t=now;
  if(s.step!=null){if(r===1){s.step=0;s.due=now+MIN}else if(r===2)s.due=now+(s.step===0?6:10)*MIN;
@@ -338,38 +375,121 @@ function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,iv
  else{if(r===2){s.ease=Math.max(1.3,s.ease-.15);s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*1.2))}else if(r===3)s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease));else{s.ease+=.15;s.ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease*1.3))}s.reps++;s.due=now+s.ivl*DAY}
  return s}
 const ivlTxt=ms=>ms<36e5?Math.max(1,Math.round(ms/MIN))+' min':ms<DAY?Math.round(ms/36e5)+' h':ms<30*DAY?Math.round(ms/DAY)+' d':(ms/(30*DAY)).toFixed(1)+' mo';
-const focusAns=()=>{if(!srs.set.typing)return;const i=$('#fcin');if(i)try{i.focus({preventScroll:true})}catch(e){}};
+const focusAns=()=>{if(!srs.set.typing||st.fv!=='study')return;const i=$('#fcin');if(i)try{i.focus({preventScroll:true})}catch(e){}};
 function pickCard(){const q=queue();const c=q.learn[0]||q.due[0]||q.fresh[0]||null;cur=c?{c,shown:false,typed:''}:null}
+function rateCur(r){const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],r);saveSrs();pickCard();render();focusAns()}
 const unify=x=>strip(plain(x)).replace(/[ךםןףץ]/g,c=>UNSOF[c]).replace(/[^א-ת]/g,'');
-function cardHTML(){const{c,shown}=cur;const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk),g=engl(c.e.m[c.bk]);const prompt=gloss(g,c.T.kind,c.p)||c.e.m[c.bk];
- const front=`<div class="fcmeta"><span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)} · root <span class="he">${esc(c.e.r)}</span> · <span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}</div>
- <p class="fcq">How do you say <b>“${esc(prompt)}”</b>?</p><p class="fcg">${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}</p>`;
- const ty=srs.set.typing;
- if(!shown)return `<div class="fc">${front}${ty?`<input id="fcin" class="fcin" dir="rtl" lang="he" placeholder="Type your answer" value="${esc(cur.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">`:''}<div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">${ty?'Enter shows the answer':'Space or Enter shows the answer'} · 1 2 3 4 rate it</p></div>`;
- const ok=ty&&cur.typed?unify(cur.typed)===unify(c.s):null;const s0=srs.cards[c.id];
+const isHeb=x=>/[א-ת]/.test(x||'');
+const normEn=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9\s'-]/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the) /,'');
+function checkTyped(typed,answer){if(!typed||!typed.trim())return null;if(isHeb(answer)&&isHeb(typed))return unify(typed)===unify(answer);
+ const t=normEn(typed);return !!t&&String(answer).split(/[;,/]|\bor\b/).some(v=>normEn(v)===t)}
+const verbPrompt=c=>gloss(engl(c.e.m[c.bk]),c.T.kind,c.p)||c.e.m[c.bk];
+function face(c){
+ if(c.kind==='v'){const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk);
+  return{meta:`<span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)} · root <span class="he">${esc(c.e.r)}</span> · <span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}`,
+   q:`How do you say <b>“${esc(verbPrompt(c))}”</b>?`,sub:`${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}`,he:true,answer:plain(c.s),export:[`${verbPrompt(c)} (${lang.name}; ${c.T.n}; ${PLONG[c.p]||c.p})`,plain(c.s)]}}
+ if(c.kind==='w'){const it=c.it;return{meta:`<span class="ldot" data-l="${it.lk}"></span>${esc(L[it.lk].name)} · word${it.r?` from <span class="he">${esc(it.r)}</span>`:''}`,
+  q:`What does <span class="he qhe">${esc(st.nik?it.he:strip(it.he))}</span> mean?`,he:false,answer:it.en,say:plain(it.he),ans:`<p class="fcen">${bidi(esc(it.en))}</p>`,
+  extra:it.r?`<button class="btn" data-openroot="${esc(it.r)}">The root <span class="he">${esc(it.r)}</span> in the dictionary →</button>`:'',export:[it.he,it.en]}}
+ if(c.kind==='g'){const t=G[c.it.k];return{meta:'Grammar term',q:`What is <span class="he qhe">${esc(t.h)}</span>?`,he:false,answer:t.t,
+  ans:`<p class="fcen"><b>${bidi(esc(t.t))}</b></p><p class="use">${bidi(esc(t.b))}</p>`,extra:`<button class="btn" data-term="${esc(c.it.k)}">Full explanation</button>`,export:[t.h,t.t+' — '+t.b]}}
+ const it=c.it,hb=isHeb(it.b);return{meta:'My card',q:`<span class="cfront${isHeb(it.f)?' he':''}">${bidi(esc(it.f)).replace(/\n/g,'<br>')}</span>`,he:hb,answer:it.b,
+  ans:`<p class="fcen${hb?' he':''}">${bidi(esc(it.b)).replace(/\n/g,'<br>')}</p>`,say:hb?it.b:'',export:[it.f,it.b]}}
+function cardHTML(){const{c,shown}=cur,f=face(c),ty=srs.set.typing;
+ const front=`<div class="fcmeta">${f.meta}</div><p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}`;
+ if(!shown)return `<div class="fc">${front}${ty?`<input id="fcin" class="fcin" ${f.he?'dir="rtl" lang="he"':'dir="ltr" lang="en"'} placeholder="Type your answer" value="${esc(cur.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">`:''}<div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">${ty?'Enter shows the answer':'Space or Enter shows the answer'} · 1 2 3 4 rate it</p></div>`;
+ const ok=ty?checkTyped(cur.typed,f.answer):null,s0=srs.cards[c.id];
  const rates=[[1,'Again'],[2,'Hard'],[3,'Good'],[4,'Easy']].map(([r,n])=>`<button class="rate r${r}" data-rate="${r}"><b>${n}</b><small>${ivlTxt(sched(s0,r).due-Date.now())}</small></button>`).join('');
- return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${ok===null?'':`<p class="chk ${ok?'ok':'no'}">${ok?'✓ Your letters match':'✗ You typed'} <span class="he">${esc(cur.typed)}</span></p>`}</div>
+ const chk=ok===null?'':`<p class="chk ${ok?'ok':'no'}">${ok?(f.he?'✓ Your letters match':'✓ That matches'):'✗ You typed'} <span${isHeb(cur.typed)?' class="he"':''}>${esc(cur.typed)}</span></p>`;
+ if(c.kind!=='v')return `<div class="fc">${front}<div class="fcans">${f.ans}${f.say&&'speechSynthesis' in window?`<button class="btn" data-say="${esc(f.say)}">▶ Hear it</button>`:''}${chk}</div><div class="rates">${rates}</div>${f.extra?`<div class="fcx">${f.extra}</div>`:''}</div>`;
+ const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk),g=engl(c.e.m[c.bk]);
+ return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${chk}</div>
  <div class="rates">${rates}</div></div>
  <h3 class="sech">The whole table — <span class="he">${esc(c.e.r)}</span> in <span class="he">${esc(b.heb)}</span></h3>
  ${tenseCards(lang,rootForms(lang,c.e,c.bk),{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},g,{hl:{k:c.T.k,p:c.p},cmp:c.e.like&&b===lang.binyanim[0]?naiveForms(lang,c.e.rp||c.e.r,c.e.v):null})}
- <h3 class="sech">Words from this root</h3><div class="wlist">${(c.e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span></div>`).join('')}</div>`}
-function vCards(){if(!cur||!allCards().some(x=>x.id===cur.c.id))pickCard();const q=queue(),S=srs.set,all=allCards(),dk=!S.root&&S.deck?deckById(S.deck):null,sv=S.root?'r:'+S.root:dk?'d:'+dk.id:'';
- const roots=[...new Set(ORDER.flatMap(l=>(RT[l]||[]).map(e=>e.r)))].sort((a,b)=>a.localeCompare(b,'he'));
- let body;
- if(cur)body=cardHTML();
- else{const now=Date.now();let next=Infinity;for(const c of all){const s=srs.cards[c.id];if(s&&s.due>now)next=Math.min(next,s.due)}
-  body=`<div class="fc done"><h3>${all.length?'All done for now':'This deck is empty'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+'You can add more new cards, or change the deck below.':dk&&!dk.roots.length?`“${esc(dk.name)}” has no roots yet. Add some below or from the verb dictionary.`:dk?`None of the roots in “${esc(dk.name)}” are used in the forms of Hebrew chosen in the deck settings.`:'Choose at least one form of Hebrew and one verb form in the deck settings.'}</p>${all.length?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}</div>`}
- return `<div class="fchead"><h2>Flashcards</h2><label class="tgl"><input type="checkbox" role="switch" id="tType"${S.typing?' checked':''}><span class="track" aria-hidden="true"></span><span>Type my answers</span></label></div>`+howto('Spaced repetition, as in Anki. Each card asks for one verb form. Say it aloud — or switch on “Type my answers” to type it and have your letters checked — then show the answer and rate yourself. Cards you find hard come back within minutes; ones you know are spaced out over days, then weeks.')+
- `<p class="savewhere" id="savewhere">${esc(saveWhere())}</p>`+
- `<div class="studyrow"><label class="sel"><span>Study</span><select id="selStudy"><option value="">All verbs</option>${decks().length?`<optgroup label="My study decks">${decks().map(d=>`<option value="d:${esc(d.id)}"${sv==='d:'+d.id?' selected':''}>${esc(d.name)} (${d.roots.length} root${d.roots.length===1?'':'s'})</option>`).join('')}</optgroup>`:''}<optgroup label="One root">${roots.map(r=>`<option value="r:${esc(r)}"${sv==='r:'+r?' selected':''}>${esc(r)} — ${esc(firstMeaning(r))}</option>`).join('')}</optgroup></select></label>${dk?`<button class="btn" data-studydeck="">Back to all verbs</button>`:''}</div>`+
- `<div class="counts"><span class="cn new">${q.fresh.length} new</span><span class="cn lrn">${q.learn.length} learning</span><span class="cn due">${q.due.length} due</span><span class="cn tot">${all.length} cards in deck</span></div>
- ${body}
- <details class="deckset"${st.deckOpen||(!all.length&&!dk)?' open':''}><summary>Deck settings</summary><div class="dsin">
+ <h3 class="sech">Words from this root</h3><div class="wlist">${(c.e.w||[]).map(x=>`<div class="wi"><span class="he">${esc(x[0])}</span><span>${bidi(esc(x[1]))}</span>${addItemBtn({t:'w',lk:c.lk,r:c.e.r,he:x[0],en:x[1]},true)}</div>`).join('')}</div>`}
+/* ---------- flashcard pages: decks → deck → study / multiple choice ---------- */
+function settingsHTML(){const S=srs.set;
+ return `<details class="deckset" id="studyset"${st.deckOpen?' open':''}><summary>Study settings</summary><div class="dsin">
+ <p class="use">These choose which conjugation cards a verb root gives you. Single verb forms, words, grammar terms and your own cards are always included.</p>
  <fieldset><legend>Forms of Hebrew</legend>${ORDER.map(l=>`<label><input type="checkbox" data-sf="${l}"${S.forms.includes(l)?' checked':''}> ${esc(L[l].name)}</label>`).join('')}</fieldset>
  <fieldset><legend>Verb forms</legend>${Object.keys(TCN).map(t=>`<label><input type="checkbox" data-stk="${t}"${S.tk.includes(t)?' checked':''}> ${esc(TCN[t])}</label>`).join('')}</fieldset>
  <fieldset><legend>Scope</legend><label class="sel"><span>Patterns</span><select id="selScope"><option value="all"${S.scope==='all'?' selected':''}>All patterns</option><option value="simple"${S.scope==='simple'?' selected':''}>Simple pattern only</option></select></label>
-  <label class="sel"><span>New a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
- <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`+myDecksHTML()}
+  <label class="sel"><span>New cards a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
+ <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`}
+function deckTile(src,name,sub,dk){const l=cardsFor(src),r=readyN(queue(l)),tg=dk&&targetDeck()===dk;
+ return `<div class="dtile${tg?' tgt':''}"><div class="dtn"><b>${name}</b>${tg?'<span class="tgtb" title="Cards you add from the dictionary go here">＋ adding here</span>':''}</div>
+ <p class="dts">${sub} · ${l.length} card${l.length===1?'':'s'} · <b>${r}</b> ready</p>
+ <div class="dtb"><button class="btn pri" data-study="${dk?'d:'+esc(dk.id):'all'}"${l.length?'':' disabled'}>Study</button>${dk?`<button class="btn" data-fv="deck" data-deck="${esc(dk.id)}">Open</button>`:''}</div></div>`}
+const entriesTxt=n=>`${n} entr${n===1?'y':'ies'}`;
+function vHome(){const ds=decks();
+ return `<div class="fchead"><h2>Flashcards</h2></div>${howto('Make decks from the dictionary — whole verb roots, single verb forms, words and grammar terms — or write your own cards. Study them with spaced repetition, as in Anki: cards you find hard come back within minutes, ones you know are spaced out over days, then weeks.')}
+ <p class="savewhere" id="savewhere">${esc(saveWhere())}</p>
+ <h3 class="sech">My decks</h3>
+ ${ds.length?'':`<div class="empty-state"><b>Your first deck is waiting.</b><p>Create one below, or tap <span class="addb demo" aria-hidden="true">＋</span> next to any root, verb form, word or grammar term in the dictionary and it goes into a new deck called “My Hebrew”.</p><div class="dtb"><button class="btn" data-lang="verbs">Explore the verb dictionary</button><button class="btn" data-lang="terms">Browse grammar terms</button></div></div>`}
+ <div class="dgrid">${ds.map(d=>deckTile({deck:d.id},esc(d.name),entriesTxt(entryCount(d)),d)).join('')}
+ <div class="dtile new"><b>Create a deck</b><div class="dknew"><input id="newDeckName2" data-enter="newDeckCreate" placeholder="Name, e.g. Genesis verbs" maxlength="40" aria-label="New deck name"><button class="btn" id="newDeckCreate">Create</button></div></div></div>
+ <h3 class="sech">Ready-made</h3><div class="dgrid">${deckTile({},'All verbs',`${rootIndex().length} roots`,null)}</div>
+ ${settingsHTML()}`}
+function cardFormHTML(dk){const ed=st.editCard?dk.items.find(i=>i.t==='c'&&i.id===st.editCard):null;
+ return `<div class="cform" id="cform"><h3>${ed?'Edit card':'Create a card'}</h3>
+ <label for="cfF">Front</label><textarea id="cfF" rows="2" maxlength="300" dir="auto" placeholder="A word, phrase or question — e.g. שָׁלוֹם">${ed?esc(ed.f):''}</textarea>
+ <label for="cfB">Back</label><textarea id="cfB" rows="3" maxlength="600" dir="auto" placeholder="The answer — e.g. peace; hello; goodbye">${ed?esc(ed.b):''}</textarea>
+ <p class="use">Hebrew, Aramaic or English, with or without vowel points.</p>
+ <div class="cfb"><button class="btn pri" id="cfSave" data-deck="${esc(dk.id)}">${ed?'Save card':'Add card'}</button><button class="btn" id="cfCancel">${ed?'Cancel':'Done'}</button></div></div>`}
+const rmBtn=(dk,key,what)=>`<button class="x" data-rmitem="${esc(dk.id)}" data-key="${esc(key)}" aria-label="Remove ${esc(what)}">×</button>`;
+function vDeck(dk){const l=cardsFor({deck:dk.id}),r=readyN(queue(l)),isT=targetDeck()===dk,id=esc(dk.id),n=entryCount(dk),all=rootIndex().map(x=>x.r);
+ const fs=dk.items.filter(i=>i.t==='f'),ws=dk.items.filter(i=>i.t==='w'),gs=dk.items.filter(i=>i.t==='g'),cs=dk.items.filter(i=>i.t==='c');
+ const sec=(t,k,body,note)=>`<section class="dsec"><h3 class="sech">${t} <small>${k}</small></h3>${note?`<p class="use">${note}</p>`:''}${body}</section>`;
+ const fRow=it=>{const c=cardFromId(it.id);if(!c)return'';return `<div class="erow"><span class="he ehe">${esc(st.nik?plain(c.s):strip(plain(c.s)))}</span><span class="een">${esc(verbPrompt(c))}<small>${esc(SHORT[c.lk])} · ${esc(c.T.n)}</small></span>${rmBtn(dk,it.id,plain(c.s))}</div>`};
+ return `<button class="back" data-fv="home">← All decks</button>
+ <div class="dkhead">${st.renDeck===dk.id?`<div class="dknew"><input id="renIn" data-enter="renSave" value="${esc(dk.name)}" maxlength="40" aria-label="Deck name"><button class="btn" id="renSave" data-rensave="${id}">Save</button></div>`:`<h2>${esc(dk.name)}</h2>`}
+ <p class="dstats">${entriesTxt(n)} · ${l.length} study card${l.length===1?'':'s'} · <b>${r}</b> ready to review</p></div>
+ <div class="dkact"><button class="btn pri" data-study="d:${id}"${l.length?'':' disabled'}>Study deck</button><button class="btn" data-quiz="${id}"${l.length>=4?'':' disabled'}>Multiple choice</button><button class="btn" data-newcard="${id}">Create card</button><button class="btn" data-export="${id}"${l.length?'':' disabled'}>Export TSV</button>
+ <button class="btn" data-rendeck="${id}">Rename</button><button class="btn" data-deldeck="${id}">${st.delAsk===dk.id?'Tap again to delete':'Delete deck'}</button></div>
+ <p class="tgtline">${isT?'＋ Cards you add from the dictionary go into this deck.':`<button class="linkbtn" data-settarget="${id}">Add cards from the dictionary to this deck</button>`}</p>
+ ${st.cardForm===dk.id?cardFormHTML(dk):''}
+ ${n?'':`<div class="empty-state"><b>Your first card is waiting.</b><p>Tap <span class="addb demo" aria-hidden="true">＋</span> next to a root, a verb form, a word or a grammar term in the dictionary, or create your own card.</p><div class="dtb"><button class="btn" data-settarget="${id}" data-thenlang="verbs">Add from the verb dictionary</button><button class="btn" data-settarget="${id}" data-thenlang="terms">Add grammar terms</button></div></div>`}
+ ${sec('Verb roots',dk.roots.length,`<div class="rchips">${dk.roots.map(r=>`<span class="rchip"><button class="he" data-openroot="${esc(r)}" title="Open in the verb dictionary">${esc(r)}</button><button class="x" data-rmroot="${id}" data-r="${esc(r)}" aria-label="Remove ${esc(r)}">×</button></span>`).join('')}
+  <select class="addroot" data-addroot="${id}" aria-label="Add a root to ${esc(dk.name)}"><option value="">＋ Add a root…</option>${all.filter(r=>!dk.roots.includes(r)).map(r=>`<option value="${esc(r)}">${esc(r)} — ${esc(firstMeaning(r))}</option>`).join('')}</select></div>`,'Each root gives you its whole conjugation, in the forms of Hebrew and verb forms chosen in Study settings.')}
+ ${fs.length?sec('Verb forms',fs.length,`<div class="elist">${fs.map(fRow).join('')}</div>`):''}
+ ${ws.length?sec('Words',ws.length,`<div class="elist">${ws.map(it=>`<div class="erow"><span class="he ehe">${esc(st.nik?it.he:strip(it.he))}</span><span class="een">${bidi(esc(it.en))}<small>${esc(SHORT[it.lk])}${it.r?' · root '+esc(it.r):''}</small></span>${rmBtn(dk,itemKey(it),it.he)}</div>`).join('')}</div>`):''}
+ ${gs.length?sec('Grammar terms',gs.length,`<div class="elist">${gs.map(it=>{const t=G[it.k];return `<div class="erow"><span class="he ehe">${esc(t.h)}</span><span class="een"><button class="linkbtn" data-term="${esc(it.k)}">${bidi(esc(t.t))}</button></span>${rmBtn(dk,itemKey(it),t.t)}</div>`}).join('')}</div>`):''}
+ ${cs.length?sec('My cards',cs.length,`<div class="elist">${cs.map(it=>`<div class="erow"><span class="${isHeb(it.f)?'he ehe':'een'}">${bidi(esc(it.f))}</span><span class="een${isHeb(it.b)?' he':''}">${bidi(esc(it.b))}</span><span class="eact"><button class="linkbtn" data-editcard="${esc(it.id)}" data-deck="${id}">Edit</button>${rmBtn(dk,itemKey(it),'card')}</span></div>`).join('')}</div>`):''}`}
+function vStudy(){const all=allCards();if(!cur||!all.some(x=>x.id===cur.c.id))pickCard();const q=queue(all),S=srs.set,dk=!S.root&&S.deck?deckById(S.deck):null;
+ const title=S.root?`root <span class="he">${esc(S.root)}</span>`:dk?esc(dk.name):'All verbs';
+ let body;
+ if(cur)body=cardHTML();
+ else{const now=Date.now();let next=Infinity;for(const c of all){const s=srs.cards[c.id];if(s&&s.due>now)next=Math.min(next,s.due)}
+  body=`<div class="fc done"><h3>${all.length?'All done for now':'Nothing to study yet'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+(q.freshAll?'You can take more new cards today.':''):dk&&!entryCount(dk)?`“${esc(dk.name)}” is empty. Add cards from the dictionary or create your own.`:'None of these roots are used in the forms of Hebrew chosen in Study settings.'}</p>
+  <div class="dtb">${all.length&&q.freshAll?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}${dk&&all.length>=4?`<button class="btn" data-quiz="${esc(dk.id)}">Multiple choice</button>`:''}${dk?`<button class="btn" data-fv="deck" data-deck="${esc(dk.id)}">Back to the deck</button>`:'<button class="btn" data-fv="home">All decks</button>'}</div></div>`}
+ return `<button class="back" data-fv="${dk?'deck':'home'}"${dk?` data-deck="${esc(dk.id)}"`:''}>← ${dk?esc(dk.name):'All decks'}</button>
+ <div class="fchead"><h2>Studying ${title}</h2><label class="tgl"><input type="checkbox" role="switch" id="tType"${S.typing?' checked':''}><span class="track" aria-hidden="true"></span><span>Type my answers</span></label></div>
+ <div class="counts"><span class="cn new">${q.fresh.length} new</span><span class="cn lrn">${q.learn.length} learning</span><span class="cn due">${q.due.length} due</span><span class="cn tot">${all.length} cards</span></div>
+ ${body}`}
+/* multiple choice: practice only, doesn't change the schedule */
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let WORDPOOL=null;const wordPool=()=>WORDPOOL||(WORDPOOL=ORDER.flatMap(l=>(RT[l]||[]).flatMap(e=>(e.w||[]).map(x=>x[1]))));
+function quizQ(c,l){const f=face(c);let pool=[],key;
+ if(c.kind==='v'){const lang=L[c.lk],fm=rootForms(lang,c.e,c.bk);for(const k in fm)if(lang.persons[k]&&typeof fm[k]==='string')fm[k].split(' ').forEach(x=>{if(x&&x!=='-')pool.push(plain(x))});key=x=>NFC(x)}
+ else if(c.kind==='w'){pool=l.filter(x=>x.kind==='w').map(x=>x.it.en).concat(shuffle(wordPool().slice()).slice(0,30));key=normEn}
+ else if(c.kind==='g'){pool=Object.keys(G).map(k=>G[k].t);key=normEn}
+ else{pool=l.filter(x=>x.kind==='c').map(x=>x.it.b);key=x=>isHeb(x)?unify(x):normEn(x)}
+ const seen=new Set([key(f.answer)]),ds=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);ds.push(x);if(ds.length===3)break}
+ if(ds.length<3)return null;const opts=shuffle([f.answer,...ds]);return{c,opts,ans:opts.indexOf(f.answer),he:c.kind==='v'||(c.kind==='c'&&isHeb(f.answer))}}
+function buildQuiz(id){const l=cardsFor({deck:id}),q=queue(l),first=[...q.learn,...q.due],rest=shuffle(l.filter(c=>!first.includes(c))),qs=[];
+ for(const c of [...first,...rest]){if(qs.length>=10)break;const o=quizQ(c,l);if(o)qs.push(o)}return{deck:id,qs:shuffle(qs),i:0,pick:null,score:0}}
+function vQuiz(){const z=st.quiz,dk=deckById(z.deck);const back=`<button class="back" data-fv="deck" data-deck="${esc(z.deck)}">← ${dk?esc(dk.name):'Deck'}</button>`;
+ if(!z.qs.length)return back+`<div class="fc done"><h3>Not enough cards for multiple choice</h3><p>Add a few more cards of the same kind — verb forms, words or your own cards — so there are wrong answers to choose from.</p></div>`;
+ if(z.i>=z.qs.length)return back+`<div class="fc done"><h3>You got ${z.score} of ${z.qs.length}</h3><p>${z.score===z.qs.length?'Perfect!':z.score>=z.qs.length*.7?'Nicely done.':'Keep going — the spaced-repetition deck will bring the hard ones back.'}</p><div class="dtb"><button class="btn pri" data-quiz="${esc(z.deck)}">Another round</button><button class="btn" data-study="d:${esc(z.deck)}">Study the deck</button></div></div>`;
+ const o=z.qs[z.i],f=face(o.c),picked=z.pick!=null;
+ return back+`<div class="fchead"><h2>Multiple choice</h2><span class="qprog">${z.i+1} / ${z.qs.length} · ${z.score} right</span></div><p class="use">Practice only: this doesn’t change when cards are due.</p>
+ <div class="fc"><div class="fcmeta">${f.meta}</div><p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}
+ <div class="qopts">${o.opts.map((x,j)=>`<button class="qopt${picked?(j===o.ans?' ok':j===z.pick?' no':''):''}" data-qpick="${j}"${picked?' disabled':''}><span class="qn">${j+1}</span><span class="${o.he?'he qhe':''}">${o.he?esc(x):bidi(esc(x))}</span></button>`).join('')}</div>
+ ${picked?`<p class="chk ${z.pick===o.ans?'ok':'no'}">${z.pick===o.ans?'✓ Right':'✗ Not quite — the answer is highlighted'}</p><div class="fcbtns"><button class="btn pri" id="qNext">${z.i+1<z.qs.length?'Next':'See my score'}</button></div>`:'<p class="kbd">Press 1–4 to answer</p>'}</div>`}
+function exportDeck(dk){const l=cardsFor({deck:dk.id});const rows=l.map(c=>face(c).export.map(x=>String(x).replace(/[\t\r\n]+/g,' ')).join('\t'));
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/tab-separated-values;charset=utf-8'}));a.download=(dk.name.replace(/[\\/:*?"<>|]+/g,'').trim()||'deck')+'.tsv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(`Exported ${rows.length} cards`)}catch(e){toast('This browser blocked the download')}}
+function vCards(){if(st.fv==='study')return vStudy();if(st.fv==='quiz'&&st.quiz)return vQuiz();const dk=st.fv==='deck'&&deckById(st.openDeck);return dk?vDeck(dk):vHome()}
 
 /* ---------- account: email and password (Firebase Auth + Firestore) ----------
    Signed in, progress lives in Firestore at users/<uid>/data/<doc>, which the
@@ -380,12 +500,12 @@ const SITE_URL='https://rafidavidneville-code.github.io/grammar/';
 const SITE_HOSTS=['rafidavidneville-code.github.io','localhost','127.0.0.1'];
 const ACC={state:'local',name:'',email:'',photo:'',uid:null,store:null,fb:null,auth:null,last:0,msg:'',written:{},flushing:false,again:false,hiddenAt:0,retry:null};
 const SHARDS=4;
-const shardNames=()=>ORDER.flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
+const shardNames=()=>[...ORDER,'x'].flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
 const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)].join(',');
 const unpackS=v=>{const a=Array.isArray(v)?v:String(v).split(',').map(Number);if(a.length<7||a.some(x=>!isFinite(x)))return null;return{ease:a[0]/100,ivl:a[1],reps:a[2],lapses:a[3],step:a[4]<0?null:a[4],due:a[5]*6e4,t:a[6]*6e4}};
 function bodies(){const b={prefs:{v:2,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,decks:decks(),day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
  for(const n of shardNames())b[n]={v:2,c:{}};
- for(const id in srs.cards){const lk=id.slice(0,id.indexOf('|'));if(!L[lk])continue;b[`cards-${lk}-${fnv(id)%SHARDS}`].c[id.slice(lk.length+1)]=packS(srs.cards[id])}
+ for(const id in srs.cards){const lk=id.slice(0,id.indexOf('|'));if(L[lk])b[`cards-${lk}-${fnv(id)%SHARDS}`].c[id.slice(lk.length+1)]=packS(srs.cards[id]);else if(/^[wgc]\|/.test(id))b[`cards-x-${fnv(id)%SHARDS}`].c[id]=packS(srs.cards[id])}
  return b}
 const newer=(a,b)=>{const ta=a.t||0,tb=b.t||0;if(ta!==tb)return ta>tb?a:b;const ra=(a.reps||0)+(a.lapses||0),rb=(b.reps||0)+(b.lapses||0);if(ra!==rb)return ra>rb?a:b;return (a.due||0)>=(b.due||0)?a:b};
 function mergeRemote(rem){const p=rem.prefs;
@@ -394,8 +514,8 @@ function mergeRemote(rem){const p=rem.prefs;
  if(p&&p.day){if(p.day===srs.day){srs.newDone=Math.max(srs.newDone||0,p.newDone||0);srs.extra=Math.max(srs.extra||0,p.extra||0)}else if(p.day===today()){srs.day=p.day;srs.newDone=p.newDone||0;srs.extra=p.extra||0}}
  const cards={};for(const id in srs.cards){const c=srs.cards[id];if(!resetAt||(c.t||0)>=resetAt)cards[id]=c}
  for(const n of shardNames()){const d=rem[n];if(!d||!d.c||typeof d.c!=='object')continue;const lk=n.split('-')[1];
-  for(const k in d.c){const r=unpackS(d.c[k]);if(!r||(resetAt&&r.t<resetAt))continue;const id=lk+'|'+k;cards[id]=cards[id]?newer(cards[id],r):r}}
- srs.cards=cards;saveLocal();saveSrsLocal();cardCache.k=''}
+  for(const k in d.c){const r=unpackS(d.c[k]);if(!r||(resetAt&&r.t<resetAt))continue;const id=lk==='x'?k:lk+'|'+k;cards[id]=cards[id]?newer(cards[id],r):r}}
+ srs.cards=cards;saveLocal();saveSrsLocal();CC.clear()}
 function setAcc(state,msg){ACC.state=state;ACC.msg=msg||'';if(state!=='error')ACC.detail='';updateAcct()}
 const onSite=()=>SITE_HOSTS.includes(location.hostname);
 const synced=()=>ACC.state==='synced'||ACC.state==='saving';
@@ -494,7 +614,7 @@ function showForm(o){const{pre,st:s2,suf}=parts(o.s);const full=plain(o.s);
  if(suf&&o.kind!=='part')notes.push(`${strip(suf)||suf} — ending that marks ${PLONG[o.p]||'person, gender and number'}`);
  const sp='speechSynthesis' in window;
  openPanel(`<div class="big he">${esc(st.nik?full:strip(full))}</div>
- <div class="row">${sp?`<button class="btn" data-say="${esc(full)}">▶ Hear it</button>`:''}<button class="btn" data-copy="${esc(full)}">Copy</button></div>
+ <div class="row">${sp?`<button class="btn" data-say="${esc(full)}">▶ Hear it</button>`:''}<button class="btn" data-copy="${esc(full)}">Copy</button>${o.cid&&o.tk&&o.p&&VID.test(`${o.cid.lk}|${o.cid.r}|${o.cid.bk}|${o.tk}|${o.p}`)?addItemBtn({t:'f',id:`${o.cid.lk}|${o.cid.r}|${o.cid.bk}|${o.tk}|${o.p}`}):''}</div>
  ${(pre||suf)?`<div class="bd">${bd.join('')}</div>`:''}
  <dl>${o.bin?`<dt>Pattern</dt><dd>${bidi(esc(o.bin))}</dd>`:''}${o.T?`<dt>Form</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.reg?`<dt>Regular pattern</dt><dd>would give <span class="he regf">${esc(plain(o.reg))}</span> — this form breaks the pattern</dd>`:''}${o.lbl?`<dt>What</dt><dd>${bidi(esc(o.lbl))}</dd>`:''}${o.g?`<dt>English</dt><dd>${bidi(esc(o.g))}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
  ${notes.length?`<h3 style="margin:14px 0 4px;font-size:16px">How it’s built</h3><ul style="margin:0;padding-inline-start:20px;font-size:15px">${notes.map(n=>`<li>${bidi(esc(n))}</li>`).join('')}</ul>`:''}
@@ -509,7 +629,7 @@ function showTerm(k,only){const t=G[k];if(!t)return;
 
 /* ---------- main render ---------- */
 function render(){REG=[];const isT=st.lang==='terms',isV=st.lang==='verbs',isD=isT||isV,isC=st.lang==='cards';
- let bl=st.lang;if(isV&&st.vr){const x=rootIndex().find(y=>y.r===st.vr);if(x)bl=curForm(x)}document.body.dataset.lang=bl;document.body.dataset.page=isD?'dict':isC?'cards':'lang';if(isT||(isV&&!st.vr))document.body.dataset.wide='';else delete document.body.dataset.wide;
+ let bl=st.lang;if(isV&&st.vr){const x=rootIndex().find(y=>y.r===st.vr);if(x)bl=curForm(x)}document.body.dataset.lang=bl;document.body.dataset.page=isD?'dict':isC?'cards':'lang';if(isT||(isV&&!st.vr)||(isC&&st.fv!=='study'))document.body.dataset.wide='';else delete document.body.dataset.wide;
  $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" aria-pressed="${st.lang===k}" data-lang="${k}" title="${esc(L[k].name)} · ${esc(L[k].heb)}"><span class="dot"></span>${esc(SHORT[k])}</button>`).join('');
  $('#dictb').setAttribute('aria-pressed',isD);$('#cardsb').setAttribute('aria-pressed',isC);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
  if(isD||isC){$('#views').innerHTML=isD?`<span class="vlang">Dictionary</span><button role="tab" aria-selected="${isV}" data-lang="verbs"><span class="lf">Verbs</span><span class="ls">Verbs</span></button><button role="tab" aria-selected="${isT}" data-lang="terms"><span class="lf">Grammar terms</span><span class="ls">Grammar terms</span></button>`:'';$('#main').innerHTML=isT?vTerms():isV?vVerbDict():vCards();updateAcct();$('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl;return}
@@ -523,20 +643,39 @@ function fromHash(){const h=location.hash.slice(1);if(!h)return;if(TOP.includes(
  if(b==='roots'&&L[a]){st.lang='verbs';st.dtab='verbs';st.vfl=a;st.vr=null;return}if(L[a])st.lang=a;if(b&&(b==='derived'||VIEWS.some(v=>v[0]===b)))st.view=b}
 fromHash();
 
-function deckClick(t,d){const S=srs.set,val=id=>{const i=$('#'+id);return i?i.value:''};
- if(t.id==='newDeckAdd'){const dk=makeDeck(val('newDeckName'));if(st.vr)deckSet(dk.id,[st.vr],true);else saveSet();st.deckAddOpen=true;render();return true}
- if(t.id==='newDeckBulk'||d.bulkdeck){const dk=t.id==='newDeckBulk'?makeDeck(val('newDeckNameB')):deckById(d.bulkdeck);if(!dk)return true;const n=deckSet(dk.id,LASTV,true);if(!n)saveSet();st.bulkMsg=n?`Added ${n} root${n===1?'':'s'} to “${dk.name}”.`:`All of these are already in “${dk.name}”.`;st.deckBulkOpen=false;render();return true}
- if(t.id==='newDeckCreate'){makeDeck(val('newDeckName2'));saveSet();st.myDecksOpen=true;render();return true}
- if(d.studydeck!==undefined){S.deck=d.studydeck;S.root='';saveSet();cur=null;render();scrollTo(0,0);return true}
+function cardClick(t,d){const S=srs.set,val=id=>{const i=$('#'+id);return i?i.value:''},
+  go=(fv,deck)=>{resetPanel();st.lang='cards';st.fv=fv;if(deck)st.openDeck=deck;st.delAsk=null;st.renDeck=null;if(fv!=='deck'){st.cardForm=null;st.editCard=null}render();setHash();scrollTo(0,0)};
+ if(d.qadd){const dk=ensureTarget(),on=!hasRoot(dk,d.qadd);deckSet(dk.id,[d.qadd],on);toast(on?`Added ${d.qadd} to “${dk.name}”`:`Removed ${d.qadd} from “${dk.name}”`);refreshAdd(t);return true}
+ if(d.additem){let it=null;try{it=cleanItem(JSON.parse(d.additem))}catch(e){}if(!it)return true;const dk=ensureTarget(),on=!hasItem(dk,it);itemToggle(dk,it,on);toast(on?`Added to “${dk.name}”`:`Removed from “${dk.name}”`);refreshAdd(t);return true}
+ if(d.bulkadd){const dk=ensureTarget(),n=deckSet(dk.id,LASTV,true);if(!n)saveSet();toast(n?`Added ${n} root${n===1?'':'s'} to “${dk.name}”`:`They’re all in “${dk.name}” already`);render();return true}
+ if(d.fv){go(d.fv,d.deck);return true}
+ if(d.study){if(d.study==='all'){S.deck='';S.root=''}else{S.deck=d.study.slice(2);S.root=''}saveSet();cur=null;go('study');focusAns();return true}
+ if(d.quiz){st.quiz=buildQuiz(d.quiz);go('quiz');st.openDeck=d.quiz;return true}
+ if(d.qpick!==undefined){const z=st.quiz;if(z&&z.pick==null&&z.qs[z.i]){z.pick=+d.qpick;if(z.pick===z.qs[z.i].ans)z.score++;render();const b=$('#qNext');if(b)b.focus({preventScroll:true})}return true}
+ if(t.id==='qNext'){const z=st.quiz;if(z){z.i++;z.pick=null;render();const b=$('[data-qpick="0"]');if(b)b.focus({preventScroll:true})}return true}
+ if(d.newcard||d.editcard){st.cardForm=d.newcard||d.deck;st.editCard=d.editcard||null;render();const f=$('#cfF');if(f){f.focus({preventScroll:true});f.scrollIntoView({block:'center'})}return true}
+ if(t.id==='cfSave'){const dk=deckById(d.deck);if(!dk)return true;const f=val('cfF').trim(),b=val('cfB').trim();if(!f||!b){toast('Write something on both sides of the card');return true}
+  if(st.editCard){const it=dk.items.find(i=>i.t==='c'&&i.id===st.editCard);if(it){it.f=f.slice(0,300);it.b=b.slice(0,600);touched()}st.editCard=null;st.cardForm=null;toast('Card saved');render();return true}
+  dk.items.push({t:'c',id:newId('c'),f:f.slice(0,300),b:b.slice(0,600)});touched();toast('Card added — write another, or tap Done');render();const ff=$('#cfF');if(ff)ff.focus({preventScroll:true});return true}
+ if(t.id==='cfCancel'){st.cardForm=null;st.editCard=null;render();return true}
+ if(d.export){const dk=deckById(d.export);if(dk)exportDeck(dk);return true}
+ if(d.settarget){S.target=d.settarget;saveSet();const dk=deckById(d.settarget);toast(`Cards you add now go into “${dk?dk.name:''}”`);if(d.thenlang){resetPanel();st.lang=d.thenlang;st.dtab=d.thenlang;render();setHash();scrollTo(0,0)}else render();return true}
+ if(t.id==='newTargetOk'){const dk=makeDeck(val('newTargetName'));S.target=dk.id;st.newTarget=false;touched();toast(`Cards you add now go into “${dk.name}”`);render();return true}
+ if(t.id==='newDeckCreate'){const dk=makeDeck(val('newDeckName2'));S.target=dk.id;touched();go('deck',dk.id);return true}
  if(d.rendeck){st.renDeck=d.rendeck;st.delAsk=null;render();const i=$('#renIn');if(i){i.focus();i.select()}return true}
  if(d.rensave){const dk=deckById(d.rensave),v=val('renIn').trim();if(dk&&v){dk.name=v.slice(0,40);saveSet()}st.renDeck=null;render();return true}
- if(d.deldeck){if(st.delAsk===d.deldeck){srs.decks=decks().filter(x=>x.id!==d.deldeck);if(S.deck===d.deldeck)S.deck='';st.delAsk=null;saveSet();cur=null;cardCache.k=''}else st.delAsk=d.deldeck;render();return true}
+ if(d.deldeck){if(st.delAsk===d.deldeck){srs.decks=decks().filter(x=>x.id!==d.deldeck);if(S.deck===d.deldeck)S.deck='';if(S.target===d.deldeck)S.target='';touched();cur=null;go('home')}else{st.delAsk=d.deldeck;render()}return true}
  if(d.rmroot){deckSet(d.rmroot,[d.r],false);render();return true}
- if(d.openroot){resetPanel();st.lang='verbs';st.dtab='verbs';st.vr=d.openroot;st.vf=null;st.rbin=null;render();setHash();scrollTo(0,0);return true}
+ if(d.rmitem){const dk=deckById(d.rmitem);if(dk){const i=dk.items.findIndex(x=>itemKey(x)===d.key);if(i>-1){dk.items.splice(i,1);touched()}}render();return true}
+ if(d.openroot){resetPanel();closeModal();st.lang='verbs';st.dtab='verbs';st.vr=d.openroot;st.vf=null;st.rbin=null;render();setHash();scrollTo(0,0);return true}
  return false}
+function refreshAdd(t){const small=t.classList.contains('addb'),q=t.dataset.qadd,ai=t.dataset.additem;
+ if(t.closest('#main')){render();const b=document.querySelector(q?`#main [data-qadd="${CSS.escape(q)}"]`:`#main [data-additem="${CSS.escape(ai)}"]`);if(b)b.focus({preventScroll:true});return}
+ let h='';if(q)h=addRootBtn(q,small);else{try{const it=cleanItem(JSON.parse(ai));if(it)h=addItemBtn(it,small)}catch(e){}}
+ if(h){const w=document.createElement('div');w.innerHTML=h;const nb=w.firstChild;t.replaceWith(nb);nb.focus({preventScroll:true})}render()}
 document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(ac.open&&!e.target.closest('#acct'))ac.open=false;document.querySelectorAll('details.deckadd[open]').forEach(x=>{if(!x.contains(e.target))x.open=false});if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
  if(t.id==='mx'){closeModal();return}const d=t.dataset;
- if(d.lang){st.resetAsk=false;let l=d.lang;if(l==='dict'){if(st.lang==='verbs')st.vr=null;l=st.lang==='verbs'||st.lang==='terms'?st.lang:st.dtab||'verbs'}if(l==='verbs'||l==='terms')st.dtab=l;st.lang=l;resetPanel();render();setHash();return}
+ if(d.lang){st.resetAsk=false;let l=d.lang;if(l==='cards'&&(st.lang==='cards'||!st.fv))st.fv='home';if(l==='dict'){if(st.lang==='verbs')st.vr=null;l=st.lang==='verbs'||st.lang==='terms'?st.lang:st.dtab||'verbs'}if(l==='verbs'||l==='terms')st.dtab=l;st.lang=l;resetPanel();render();setHash();return}
  if(d.view){resetPanel();st.view=d.view;render();setHash();return}
  if(d.bin){resetPanel();st.bin[st.lang]=+d.bin;render();return}
  if(d.gobin){st.bin[st.lang]=+d.gobin;st.view='verbs';render();setHash();scrollTo(0,0);return}
@@ -552,12 +691,12 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(d.vfl){st.vfl=d.vfl==='all'?null:d.vfl;render();return}
  if(d.goverbs){resetPanel();st.vfl=d.goverbs;st.vr=null;st.lang='verbs';st.dtab='verbs';render();setHash();scrollTo(0,0);return}
  if(d.rbin){st.rbin=d.rbin;render();return}
- if(d.practise){resetPanel();const x=rootIndex().find(y=>y.r===st.vr);if(!x)return;const lk=curForm(x);srs.set.root=x.r;srs.set.deck='';srs.set.forms=d.practise==='all'?ORDER.filter(l=>x.by[l]):[lk];saveSet();cur=null;st.lang='cards';render();setHash();scrollTo(0,0);return}
- if(d.rate){resetPanel();const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+d.rate);saveSrs();pickCard();render();scrollTo(0,0);focusAns();return}
+ if(d.practise){resetPanel();const x=rootIndex().find(y=>y.r===st.vr);if(!x)return;const lk=curForm(x);srs.set.root=x.r;srs.set.deck='';srs.set.forms=d.practise==='all'?ORDER.filter(l=>x.by[l]):[lk];saveSet();cur=null;st.lang='cards';st.fv='study';render();setHash();scrollTo(0,0);return}
+ if(d.rate){resetPanel();rateCur(+d.rate);scrollTo(0,0);return}
  if(d.more){srs.extra=(srs.extra||0)+10;saveSrs();cur=null;render();return}
  if(d.sayForm){try{const u=new SpeechSynthesisUtterance(d.sayForm);u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}return}
  if(t.id==='fcshow'){cur.typed=($('#fcin')||{}).value||'';cur.shown=true;render();return}
- if(deckClick(t,d))return;
+ if(cardClick(t,d))return;
  if(t.id==='syncNow'){if(ACC.store){setAcc('saving');pull().then(flush,accErr)}return}
  if(d.amode){ACC.amode=d.amode;ACC.msg='';ACC.note='';updateAcct();const i=$('#aEmail');if(i)i.focus();return}
  if(t.id==='aForgot'){accForgot();return}
@@ -580,23 +719,24 @@ document.addEventListener('input',e=>{
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){e.preventDefault();const b=document.getElementById(e.target.dataset.enter);if(b)b.click();return}
- if(st.lang==='cards'&&cur&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const inInput=e.target.id==='fcin',other=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!inInput;
+ if(st.lang==='cards'&&st.fv==='quiz'&&st.quiz&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){const z=st.quiz;
+  if(/^[1-4]$/.test(e.key)&&z.pick==null){const b=document.querySelector(`[data-qpick="${+e.key-1}"]`);if(b){e.preventDefault();b.click()}return}
+  if(e.key==='Enter'&&z.pick!=null&&e.target.tagName!=='BUTTON'){const b=$('#qNext');if(b){e.preventDefault();b.click()}return}}
+ if(st.lang==='cards'&&st.fv==='study'&&cur&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const inInput=e.target.id==='fcin',other=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!inInput;
   if(!cur.shown&&!other&&(e.key==='Enter'||(e.key===' '&&!inInput))){e.preventDefault();cur.typed=($('#fcin')||{}).value||cur.typed;cur.shown=true;render();return}
-  if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();const id=cur.c.id;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],+e.key);saveSrs();pickCard();render();focusAns();return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if($('#acct').open){$('#acct').open=false;$('#acctsum').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
+  if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();rateCur(+e.key);return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if($('#acct').open){$('#acct').open=false;$('#acctsum').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 document.addEventListener('submit',e=>{if(e.target.id==='aform'){e.preventDefault();accSubmit()}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
- if(tg.dataset.deckroot){if(st.vr)deckSet(tg.dataset.deckroot,[st.vr],tg.checked);st.deckAddOpen=true;render();return}
- if(tg.dataset.addroot!==undefined&&tg.value){deckSet(tg.dataset.addroot,[tg.value],true);st.myDecksOpen=true;render();return}
- if(tg.id==='selStudy'){const v=tg.value;S.root=v.startsWith('r:')?v.slice(2):'';S.deck=v.startsWith('d:')?v.slice(2):'';saveSet();cur=null;render();return}
- if(tg.id==='selVt'){st.vty=tg.value;st.bulkMsg='';render();return}
+ if(tg.dataset.addroot!==undefined&&tg.value){deckSet(tg.dataset.addroot,[tg.value],true);toast('Root added');render();return}
+ if(tg.id==='selTarget'){if(tg.value==='__new'){st.newTarget=true;render();const i=$('#newTargetName');if(i)i.focus()}else{S.target=tg.value;st.newTarget=false;saveSet();render();toast(`Cards you add now go into “${tName()}”`)}return}
+ if(tg.id==='selVt'){st.vty=tg.value;render();return}
  if(tg.dataset.sf){S.forms=ORDER.filter(l=>l===tg.dataset.sf?tg.checked:S.forms.includes(l));saveSet();cur=null;render();return}
  if(tg.dataset.stk){const k=tg.dataset.stk;S.tk=tg.checked?[...new Set([...S.tk,k])]:S.tk.filter(x=>x!==k);saveSet();cur=null;render();return}
  if(tg.id==='selScope'){S.scope=tg.value;saveSet();cur=null;render();return}
- if(tg.id==='selRoot'){S.root=tg.value;saveSet();cur=null;render();return}
  if(tg.id==='newPer'){S.newPerDay=Math.max(0,Math.min(500,+tg.value||0));saveSet();cur=null;render();return}
 if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
-document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.id==='mydecks'){st.myDecksOpen=t.open;return}if(t.id==='deckadd')st.deckAddOpen=t.open;if(t.id==='deckbulk')st.deckBulkOpen=t.open;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('deckset'))st.deckOpen=t.open;if(t.classList.contains('anat'))st.anatOpen=t.open},true);
 addEventListener('hashchange',()=>{fromHash();render();setHash()});
 render();setHash();
 updateAcct();initAccount();

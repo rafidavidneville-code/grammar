@@ -354,6 +354,51 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 .rchip .x{color:var(--mute);font-size:18px;padding:0 10px 0 6px}.rchip .x:hover{color:var(--ink)}
 .addroot{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px dashed var(--line);border-radius:999px;padding:6px 10px;min-height:36px;max-width:100%}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
+
+/* flashcard decks */
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;box-shadow:0 6px 24px #0003;opacity:0;transition:opacity .2s,transform .2s;z-index:80;max-width:calc(100vw - 32px);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.addbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:8px 12px;margin:0 0 14px;font-size:15px}
+.addbar .abl{font-weight:600}.addbar .abl::before{content:"＋ ";color:var(--acc)}
+.addbar select,.abnew input{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.addbar small{color:var(--mute);font-size:13px}.abnew{display:flex;gap:6px;flex:1;min-width:220px}.abnew input{flex:1;min-width:0}
+.addb{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--acc);font-size:18px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;flex:none;padding:0;font-family:inherit}
+.addb:hover{border-color:var(--acc)}.addb.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.addb.demo{width:24px;height:24px;font-size:14px;vertical-align:middle;cursor:default}
+.btn.addt.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.rcw{position:relative;display:flex}.rcw .rcard{flex:1;padding-inline-end:52px}.rcw .addb{position:absolute;inset-inline-end:8px;bottom:8px}
+.rcw .rtop{padding-inline-end:0}
+.wi .addb{margin-inline-start:auto;align-self:center;width:32px;height:32px;font-size:16px}
+.tcw{position:relative;display:flex}.tcw .tcard{flex:1;padding-bottom:16px}.tcw .addb{position:absolute;inset-inline-end:10px;bottom:10px}
+.addhint{font-size:14px;margin:4px 0 10px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-bottom:18px}
+.dtile{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.dtile.tgt{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.dtile.new{border-style:dashed;justify-content:center}
+.dtn{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.dtn b{font-size:18px;overflow-wrap:anywhere}
+.tgtb{font-size:12px;color:var(--acc);font-weight:600;white-space:nowrap}.dts{margin:0;color:var(--mute);font-size:14px}.dts b{color:var(--ink)}
+.dtb{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}.dtb .btn[disabled],.dkact .btn[disabled]{opacity:.45;cursor:default}
+.dtile .dknew{border-top:0;padding-top:0;margin-top:4px}
+.empty-state{border:1px dashed var(--line);border-radius:14px;padding:18px;margin:0 0 16px;text-align:center}.empty-state b{font-size:18px}.empty-state p{margin:6px 0 12px}.empty-state .dtb{justify-content:center}
+.dkhead h2{margin-bottom:2px}.dkhead .dknew{border-top:0;max-width:420px}.dstats{color:var(--mute);margin:0 0 12px}.dstats b{color:var(--ink)}
+.dkact{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.tgtline{font-size:14px;color:var(--mute);margin:0 0 16px}
+.cform{border:1px solid var(--acc);border-radius:14px;padding:14px;margin:0 0 18px;display:flex;flex-direction:column;gap:4px;max-width:620px}
+.cform h3{margin:0 0 4px}.cform label{font-weight:600;font-size:14px;color:var(--mute);margin-top:6px}
+.cform textarea{font:inherit;font-size:17px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.cfb{display:flex;gap:8px;margin-top:8px}
+.dsec{margin-bottom:8px}.elist{display:flex;flex-direction:column}
+.erow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.ehe{font-size:22px;min-width:4.5em}.een{flex:1;min-width:0;overflow-wrap:anywhere}.een.he{font-size:20px}.een small{display:block;color:var(--mute);font-size:13px}
+.erow .x{background:none;border:0;color:var(--mute);font-size:22px;min-width:40px;min-height:40px;cursor:pointer;font-family:inherit}.erow .x:hover{color:var(--ink)}
+.eact{display:flex;gap:4px;align-items:center}
+.fcen{font-size:22px;margin:6px 0 10px}.fcen.he{font-size:30px}.qhe{font-size:1.35em}.cfront{font-size:24px;display:block}.cfront.he{font-size:32px}
+.fcx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.qprog{color:var(--mute);font-weight:600}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.qopt{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;cursor:pointer;text-align:start}
+.qopt:not([disabled]):hover{border-color:var(--acc)}.qopt[disabled]{cursor:default}.qopt .qhe{font-size:24px}
+.qopt.ok{border-color:#1f9d55;background:light-dark(#e8f6ee,#123a24)}.qopt.no{border-color:#d9612b;background:light-dark(#fdeee6,#3d1f12)}
+.qn{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px;flex:none;color:var(--mute)}
+@media(max-width:520px){.qopts{grid-template-columns:1fr}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -385,5 +430,6 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 </div>
 <div id="modal" hidden><div class="mbg"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="mx" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <!--DATA-->
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

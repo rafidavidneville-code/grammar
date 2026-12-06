@@ -22,7 +22,13 @@ The **Dictionary** button opens two dictionaries:
 - **Verbs** — every root on the site, unpointed, with coloured dots showing which forms of Hebrew use it. Filter by form and by type (regular, irregular, or a single weak class), or search by root or English meaning. A root opens its full conjugation in every pattern it uses (with command and infinitive), the irregular forms highlighted, the words built from it, and a switch between the forms of Hebrew that have it.
 - **Grammar terms** — every grammar term with its Hebrew name and a one-line meaning; tap for the full explanation with English and pointed Hebrew examples.
 
-**Flashcards** (top bar) drill any form of any root with Anki-style spaced repetition (Again / Hard / Good / Easy). Practise all verbs, one root, or your own **study decks**: named lists of roots. Add a root to a deck from its page in the verb dictionary (**Add to deck**), add every root matching the dictionary's filters at once, or manage decks (add, remove, rename, delete) under **My study decks** on the Flashcards page. The forms of Hebrew and verb forms tested come from the deck settings. A **Type my answers** switch adds an answer box whose letters are checked against the right form.
+**Flashcards** (top bar) works with decks, as in Anki:
+
+- **Making decks.** Create decks on the Flashcards page. Throughout the dictionary an **Adding to** bar shows which deck new cards go into, and a ＋ button sits next to every root, every word built from a root, every grammar term, and (in the side panel when you tap a form) every single conjugated form. Tap ＋ to add, ✓ to remove. A verb list filtered by form and type can be added in one go. If there is no deck yet, the first ＋ makes one called “My Hebrew”.
+- **Your own cards.** In a deck, **Create card** adds free front/back cards in Hebrew, Aramaic or English.
+- **A deck page** lists its roots, verb forms, words, grammar terms and own cards (each removable), with “N entries · N study cards · N ready to review”, and buttons for **Study deck**, **Multiple choice**, **Create card**, **Export TSV** (front⇥back, ready for Anki), **Rename** and **Delete**.
+- **Studying** uses spaced repetition (Again / Hard / Good / Easy). A root gives its whole conjugation, in the forms of Hebrew and verb forms chosen in **Study settings**; every other entry is one card, and those come first. **Type my answers** checks typed Hebrew letter by letter and typed English against the meanings.
+- **Multiple choice** asks ten questions from the deck with four options each (other forms of the same verb, other words or other terms); it is practice only and does not change the schedule.
 
 ## Accounts (email and password)
 
