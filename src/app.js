@@ -487,8 +487,11 @@ function vQuiz(){const z=st.quiz,dk=deckById(z.deck);const back=`<button class="
  <div class="fc"><div class="fcmeta">${f.meta}</div><p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}
  <div class="qopts">${o.opts.map((x,j)=>`<button class="qopt${picked?(j===o.ans?' ok':j===z.pick?' no':''):''}" data-qpick="${j}"${picked?' disabled':''}><span class="qn">${j+1}</span><span class="${o.he?'he qhe':''}">${o.he?esc(x):bidi(esc(x))}</span></button>`).join('')}</div>
  ${picked?`<p class="chk ${z.pick===o.ans?'ok':'no'}">${z.pick===o.ans?'✓ Right':'✗ Not quite — the answer is highlighted'}</p><div class="fcbtns"><button class="btn pri" id="qNext">${z.i+1<z.qs.length?'Next':'See my score'}</button></div>`:'<p class="kbd">Press 1–4 to answer</p>'}</div>`}
-function exportDeck(dk){const l=cardsFor({deck:dk.id});const rows=l.map(c=>face(c).export.map(x=>String(x).replace(/[\t\r\n]+/g,' ')).join('\t'));
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/tab-separated-values;charset=utf-8'}));a.download=(dk.name.replace(/[\\/:*?"<>|]+/g,'').trim()||'deck')+'.tsv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(`Exported ${rows.length} cards`)}catch(e){toast('This browser blocked the download')}}
+async function exportDeck(dk){const l=cardsFor({deck:dk.id}),rows=l.map(c=>face(c).export.map(x=>String(x).replace(/[\t\r\n]+/g,' ')).join('\t')),text=rows.join('\n')+'\n',base=dk.name.replace(/[\\/:*?"<>|]+/g,'').trim()||'deck',done=()=>toast(`Exported ${rows.length} cards — front⇥back, ready for Anki`);
+ /* inside claude.ai the page can't download directly; the platform's save dialog takes tab-separated text as .txt */
+ if(window.claude&&typeof window.claude.use==='function'){let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename:base+'.txt',data:text});done()}catch(e){const c=e&&e.code;if(c!=='declined')toast(c==='host_unavailable'?'This app can’t save files — open the page in a browser to export':'The export didn’t work here')}return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/tab-separated-values;charset=utf-8'}));a.download=base+'.tsv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);done()}catch(e){toast('This browser blocked the download')}}
 function vCards(){if(st.fv==='study')return vStudy();if(st.fv==='quiz'&&st.quiz)return vQuiz();const dk=st.fv==='deck'&&deckById(st.openDeck);return dk?vDeck(dk):vHome()}
 
 /* ---------- account: email and password (Firebase Auth + Firestore) ----------
