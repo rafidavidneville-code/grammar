@@ -285,6 +285,10 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 .amenu .btn{margin-top:2px}
 .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .amenu .amail{color:var(--mute);font-size:14px;margin-top:-6px;word-break:break-all}
+.amenu .anote{font-size:14px;color:var(--mute)}
+.aold{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.aold .linkbtn{font-size:14px;min-height:32px;text-align:left}
+.aold .anote .oldm,.amenu .oldm{word-break:break-all}
 .abtns{display:flex;gap:8px;flex-wrap:wrap}
 .dmenu .dknew input{width:auto;height:auto;accent-color:auto}
 .atabs{display:flex;width:100%;margin:6px 0 0}.atabs button{flex:1}
@@ -477,16 +481,18 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 </div>
 <div id="modal" hidden><div class="mbg"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="mx" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <script>
-/* Firebase web config for Google sign-in (Firebase console → Project settings →
-   Your apps → Web app). These values are public by design; access to data is
-   controlled by the Firestore security rules in firestore.rules. */
+/* Firebase web config. The Verb Atlas shares one account with the Tanach Reader and the Zmanim site
+   (Firebase project accounts-for-ai-websites). It is reached over Firebase's REST API, so only the API key
+   and the project ID are needed. These values are public by design; access to data is controlled by the
+   Firestore security rules in firestore.rules. */
 window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || {
+  apiKey: "AIzaSyD45BCoobOYMp7_lvHB3DSCWC0ZDpcusXc",
+  projectId: "accounts-for-ai-websites"
+};
+/* The Verb Atlas's own, older project. It is only read, to bring a person's progress over to the shared account. */
+window.OLD_FIREBASE_CONFIG = window.OLD_FIREBASE_CONFIG || {
   apiKey: "AIzaSyD2VZIkkq_Hoc_qmf-G_xW6bQG5TAoslbc",
-  authDomain: "verb-atlas-9d820.firebaseapp.com",
-  projectId: "verb-atlas-9d820",
-  storageBucket: "verb-atlas-9d820.firebasestorage.app",
-  messagingSenderId: "452015841440",
-  appId: "1:452015841440:web:d197d4dab6068170bfe9c5"
+  projectId: "verb-atlas-9d820"
 };
 
 </script>
@@ -2572,14 +2578,82 @@ async function exportDeck(dk){const l=cardsFor({deck:dk.id}),rows=l.map(c=>face(
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/tab-separated-values;charset=utf-8'}));a.download=base+'.tsv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);done()}catch(e){toast('This browser blocked the download')}}
 function vCards(){if(st.fv==='study')return vStudy();if(st.fv==='quiz'&&st.quiz)return vQuiz();const dk=st.fv==='deck'&&deckById(st.openDeck);return dk?vDeck(dk):vHome()}
 
-/* ---------- account: email and password (Firebase Auth + Firestore) ----------
-   Signed in, progress lives in Firestore at users/<uid>/data/<doc>, which the
-   security rules let only that user read or write. Signed out, on another
-   host, or before Firebase is configured, everything stays in localStorage.  */
-const FB_CFG=window.FIREBASE_CONFIG||null;
+/* ---------- account: one email-and-password account for the Tanach Reader, the Verb Atlas and the Zmanim site ----------
+   The three sites are on one web address (rafidavidneville-code.github.io), so they share the sign-in that the
+   Tanach Reader keeps in localStorage under 'tanach:acct': signing in or out on one of them does it on all three.
+   Signed in, progress lives in Firestore (project accounts-for-ai-websites) at users/<uid>/grammar/<doc>, each
+   document holding its JSON as one string; the security rules let only that user read or write it. If the rules
+   only open users/<uid>/tanach, the documents go there instead, named grammar-<doc>. Firebase is reached over its
+   REST API, so no SDK is loaded. Signed out, on another host, or before Firebase is configured, everything stays in
+   localStorage. Progress in the Verb Atlas's own, older account (project verb-atlas-9d820) can be brought over.  */
+const FB_CFG=window.FIREBASE_CONFIG||null,OLD_FB=window.OLD_FIREBASE_CONFIG||null;
+const AKEY='tanach:acct',MOVED_KEY='va:moved';
 const SITE_URL='https://rafidavidneville-code.github.io/grammar/';
 const SITE_HOSTS=['rafidavidneville-code.github.io','localhost','127.0.0.1'];
-const ACC={state:'local',name:'',email:'',photo:'',uid:null,store:null,fb:null,auth:null,last:0,msg:'',written:{},flushing:false,again:false,hiddenAt:0,retry:null};
+const ACC={state:'local',name:'',email:'',photo:'',uid:null,store:null,coll:null,old:null,last:0,msg:'',note:'',oldErr:'',written:{},flushing:false,again:false,hiddenAt:0,retry:null};
+const fbE=(code,msg)=>Object.assign(new Error(msg||code),{code});
+const readAcct=()=>{try{const a=JSON.parse(localStorage.getItem(AKEY)||'null');return a&&a.uid&&a.refreshToken?a:null}catch(e){return null}};
+const writeAcct=a=>{try{if(a)localStorage.setItem(AKEY,JSON.stringify(a));else localStorage.removeItem(AKEY)}catch(e){}};
+const AUTH_CODES={EMAIL_EXISTS:'email-already-in-use',EMAIL_NOT_FOUND:'invalid-credential',INVALID_PASSWORD:'invalid-credential',INVALID_LOGIN_CREDENTIALS:'invalid-credential',MISSING_PASSWORD:'invalid-credential',WEAK_PASSWORD:'weak-password',INVALID_EMAIL:'invalid-email',MISSING_EMAIL:'missing-email',OPERATION_NOT_ALLOWED:'operation-not-allowed',PASSWORD_LOGIN_DISABLED:'operation-not-allowed',TOO_MANY_ATTEMPTS_TRY_LATER:'too-many-requests',USER_DISABLED:'user-disabled',QUOTA_EXCEEDED:'quota-exceeded',RESET_PASSWORD_EXCEED_LIMIT:'quota-exceeded'};
+const blockedSite=m=>/API key|API_KEY|referer/i.test(m);
+async function fbPost(url,body,form){let r,j={};
+ try{r=await fetch(url,{method:'POST',headers:{'Content-Type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)})}catch(e){throw fbE('network',String((e&&e.message)||e))}
+ try{j=await r.json()}catch(e){}
+ if(!r.ok){const m=String((j.error&&j.error.message)||('HTTP '+r.status)),k=m.split(/[\s:]/)[0];throw fbE(AUTH_CODES[k]||(blockedSite(m)?'blocked-site':k.toLowerCase().replace(/_/g,'-')),m)}
+ return j}
+const authCall=(cfg,path,body)=>fbPost(`https://identitytoolkit.googleapis.com/v1/accounts:${path}?key=${cfg.apiKey}`,body);
+const refreshCall=(cfg,rt)=>fbPost(`https://securetoken.googleapis.com/v1/token?key=${cfg.apiKey}`,'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt),true);
+const signInRecord=(j,em)=>({email:j.email||em,uid:j.localId,idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000});
+/* the shared sign-in's ID token, refreshed when it is about to expire and written back for the other two sites */
+async function token(){const a=readAcct();if(!a||a.uid!==ACC.uid){if(ACC.uid)signedOut('');throw fbE('signed-out')}
+ if(a.idToken&&a.exp>Date.now()+60000)return a.idToken;
+ let j;try{j=await refreshCall(FB_CFG,a.refreshToken)}
+ catch(e){if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(e.message)){const b=readAcct();if(b&&b.uid===a.uid)writeAcct(null);signedOut('You were signed out. Sign in again to keep saving to your account.')}
+  throw e.code==='network'||e.code==='blocked-site'?e:fbE('unauthenticated',e.message)}
+ const b=readAcct();if(!b||b.uid!==a.uid){signedOut('');throw fbE('signed-out')}
+ Object.assign(b,{idToken:j.id_token,refreshToken:j.refresh_token||b.refreshToken,exp:Date.now()+(+j.expires_in||3600)*1000});writeAcct(b);return b.idToken}
+const fsBase=(cfg,uid)=>`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/users/${uid}/`;
+async function fsFetch(url,opt){let r,j={};
+ try{r=await fetch(url,opt)}catch(e){throw fbE('network',String((e&&e.message)||e))}
+ try{j=await r.json()}catch(e){}
+ if(!r.ok){const er=j.error||{},m=String(er.message||('HTTP '+r.status));
+  throw fbE(blockedSite(m)?'blocked-site':er.status?String(er.status).toLowerCase().replace(/_/g,'-'):r.status===403?'permission-denied':r.status===401?'unauthenticated':r.status===404?'not-found':r.status===429?'resource-exhausted':r.status>=500?'unavailable':'unknown',m)}
+ return j}
+async function listDocs(cfg,uid,coll,tok){const out={};let pt='';
+ do{const j=await fsFetch(fsBase(cfg,uid)+coll+'?pageSize=100'+(pt?'&pageToken='+encodeURIComponent(pt):''),{headers:{Authorization:'Bearer '+tok}});
+  for(const d of j.documents||[])out[d.name.split('/').pop()]=d.fields||{};pt=j.nextPageToken||''}while(pt);
+ return out}
+async function pullShared(){const tok=await token(),uid=ACC.uid,rem={};
+ const take=(docs,pre)=>{for(const k in docs){if(pre&&!k.startsWith(pre))continue;const f=docs[k].json;if(!f||typeof f.stringValue!=='string')continue;try{rem[pre?k.slice(pre.length):k]=JSON.parse(f.stringValue)}catch(e){}}};
+ if(ACC.coll!=='tanach'){try{take(await listDocs(FB_CFG,uid,'grammar',tok));ACC.coll='grammar';return rem}catch(e){if(e.code!=='permission-denied')throw e;ACC.coll='tanach'}}
+ take(await listDocs(FB_CFG,uid,'tanach',tok),'grammar-');return rem}
+async function putDoc(n,body){const tok=await token(),path=ACC.coll==='tanach'?'tanach/grammar-'+n:'grammar/'+n;
+ await fsFetch(fsBase(FB_CFG,ACC.uid)+path+'?updateMask.fieldPaths=json',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(body)}}})})}
+/* the Verb Atlas's old account: the Firebase SDK kept its sign-in in this browser's IndexedDB, and its documents
+   at users/<uid>/data/<doc> in typed Firestore fields */
+const fsVal=v=>!v||typeof v!=='object'?null:'stringValue' in v?v.stringValue:'integerValue' in v?Number(v.integerValue):'doubleValue' in v?Number(v.doubleValue):'booleanValue' in v?v.booleanValue:'mapValue' in v?fsMap(v.mapValue.fields||{}):'arrayValue' in v?(v.arrayValue.values||[]).map(fsVal):'timestampValue' in v?v.timestampValue:null;
+const fsMap=f=>{const o={};for(const k in f)o[k]=fsVal(f[k]);return o};
+function oldSignIn(){return new Promise(res=>{if(!OLD_FB||!window.indexedDB)return res(null);let q;try{q=indexedDB.open('firebaseLocalStorageDb')}catch(e){return res(null)}
+ q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};   // it isn't there: don't create it
+ q.onerror=q.onblocked=()=>res(null);
+ q.onsuccess=()=>{const db=q.result,done=v=>{try{db.close()}catch(e){}res(v)};
+  try{const g=db.transaction('firebaseLocalStorage','readonly').objectStore('firebaseLocalStorage').get(`firebase:authUser:${OLD_FB.apiKey}:[DEFAULT]`);
+   g.onsuccess=()=>{const u=g.result&&(g.result.value||g.result),tm=u&&u.stsTokenManager;done(u&&u.uid&&tm&&tm.refreshToken?{uid:u.uid,email:u.email||'',idToken:tm.accessToken||'',refreshToken:tm.refreshToken,exp:tm.expirationTime||0}:null)};
+   g.onerror=()=>done(null)}catch(e){done(null)}}})}
+async function pullOld(o){if(!(o.idToken&&o.exp>Date.now()+60000)){const j=await refreshCall(OLD_FB,o.refreshToken);Object.assign(o,{idToken:j.id_token,refreshToken:j.refresh_token||o.refreshToken,exp:Date.now()+(+j.expires_in||3600)*1000})}
+ const docs=await listDocs(OLD_FB,o.uid,'data',o.idToken),rem={};for(const k in docs)rem[k]=fsMap(docs[k]);return rem}
+const movedAll=()=>{try{return JSON.parse(localStorage.getItem(MOVED_KEY)||'{}')||{}}catch(e){return{}}};
+const moved=()=>(ACC.uid&&movedAll()[ACC.uid])||null;
+/* merge the old account's progress into this browser; the next save sends it to the shared account */
+async function bringOver(o){const uid=ACC.uid;if(!uid)return null;const rem=await withTimeout(pullOld(o),15000);if(ACC.uid!==uid)return null;
+ let n=0;for(const k in rem)if(/^cards-/.test(k)&&rem[k]&&rem[k].c&&typeof rem[k].c==='object')n+=Object.keys(rem[k].c).length;
+ applyRemote(rem);const m=movedAll();m[uid]={from:o.email||'',n,at:Date.now()};try{localStorage.setItem(MOVED_KEY,JSON.stringify(m))}catch(e){}
+ if(ACC.old&&ACC.old.uid===o.uid)ACC.old.done=true;return n}
+const oldMsg=e=>{const c=String((e&&e.code)||''),m=String((e&&e.message)||'');
+ return c==='invalid-credential'?'That email and password don’t match an account on the old Verb Atlas.':/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED/.test(m)?'The old sign-in in this browser has expired. Enter the email and password of your old Verb Atlas account instead.':c==='permission-denied'?'The old Verb Atlas database refused to share its progress.':c==='network'||c==='deadline-exceeded'?'No connection — try again when you’re online.':c==='too-many-requests'?'Too many attempts. Wait a few minutes and try again.':'Couldn’t bring over the old progress. Please try again.'};
+/* an old sign-in that has expired can't be used: ask for the old account's email and password instead */
+function oldFail(e){ACC.oldErr=oldMsg(e);if(ACC.old&&/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED/.test(String((e&&e.message)||''))){ACC.old.dead=true;ACC.oldOpen=true}}
+const broughtNote=n=>`✓ Brought over your progress from the old Verb Atlas account (${n} card${n===1?'':'s'}).`;
 const SHARDS=4;
 const shardNames=()=>[...ORDER,'x'].flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
 const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)].join(',');
@@ -2607,11 +2681,11 @@ function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)re
  if(ACC.uid&&/^https:\/\/[^\s"'<>()]+$/.test(ACC.photo)){const im=document.createElement('img');im.src=ACC.photo;im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();av.textContent=init};av.appendChild(im)}else if(ACC.uid)av.textContent=init;
  $('#acctl').textContent=ACC.uid?(ACC.name?ACC.name.split(/\s+/)[0]:(ACC.email||'').split('@')[0].slice(0,14)||'Account'):'Account';
  const who='<p class="aname"></p><p class="amail"></p>';let h='';
- if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your account, so they follow you to any device where you sign in. Only you can see them.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>`;
+ if(S==='synced'||S==='saving')h=who+`<p class="astat ok">${S==='saving'?'Saving…':'✓ Saved to your account'+(ACC.last?' · '+agoTxt(ACC.last):'')}</p><p>Your flashcard progress, deck settings and display settings are kept in your account, so they follow you to any device where you sign in. Only you can see them.</p><p class="anote">This is the same account as the Tanach Reader and the Zmanim site. Signing in or out here does the same on them, on this device.</p><div class="abtns"><button class="btn" id="syncNow">Sync now</button><button class="btn" id="gOut">Sign out</button></div>${oldBox()}`;
  else if(S==='connecting')h=`<p class="astat">Checking your account…</p><p>Until then, progress is saved in this browser.</p>`;
  else if(S==='error')h=who+`<p class="astat warn">${esc(ACC.msg||'Couldn’t reach your account')}</p>${ACC.detail?'<p class="adetail">Details: <span class="adet"></span></p>':''}<p>Your progress is still being saved in this browser, and will be sent to your account when it can be reached.</p><div class="abtns"><button class="btn" id="syncNow">Try again</button><button class="btn" id="gOut">Sign out</button></div>`;
  else if(S==='out'){const up=ACC.amode==='up',warn=ACC.msg?`<p class="astat warn" role="alert">${esc(ACC.msg)}</p>`:'',note=ACC.note?`<p class="astat ok" role="status">${esc(ACC.note)}</p>`:'';
-  h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. ${up?'Create an account':'Sign in'} to keep them and use them on any device.</p>
+  h=`<p class="astat">Not signed in</p><p>Your progress and settings are saved in this browser on this device. ${up?'Create an account':'Sign in'} to keep them and use them on any device. It’s one account for the Tanach Reader, the Verb Atlas and the Zmanim site.</p>${ACC.old&&!ACC.old.done?'<p class="anote">The Verb Atlas no longer has an account of its own. Sign in with the shared account, or create it with the email of your old Verb Atlas account (<span class="oldm"></span>), and your progress comes with you.</p>':''}
   <div class="seg atabs" role="tablist" aria-label="Account"><button type="button" role="tab" aria-selected="${!up}" data-amode="in">Sign in</button><button type="button" role="tab" aria-selected="${up}" data-amode="up">Create account</button></div>
   <form id="aform" class="aform" novalidate><label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="${up?'email':'username'}" inputmode="email" placeholder="you@example.com" required>
   <label for="aPass">Password</label><input id="aPass" name="password" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'At least 6 characters':''}" minlength="6" required>
@@ -2619,10 +2693,21 @@ function updateAcct(){const sum=$('#acctsum'),menu=$('#amenu');if(!sum||!menu)re
   ${up?'':'<button type="button" class="linkbtn" id="aForgot">Forgot your password?</button>'}</form>`}
  else if(S==='elsewhere')h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser. To sign in with your email address and keep them on any device, use the website.</p><p><a class="btn" href="${SITE_URL}" target="_blank" rel="noopener">Open the website ↗</a></p>`;
  else h=`<p class="astat">Saved on this device</p><p>Your progress and settings are saved in this browser on this device.</p>`;
- menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const ad=menu.querySelector('.adet');if(ad)ad.textContent=ACC.detail||'';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';
+ menu.innerHTML=h;const an=menu.querySelector('.aname');if(an)an.textContent=ACC.name||ACC.email||'Signed in';const ad=menu.querySelector('.adet');if(ad)ad.textContent=ACC.detail||'';const am=menu.querySelector('.amail');if(am)am.textContent=ACC.name?ACC.email||'':'';menu.querySelectorAll('.oldm').forEach(x=>x.textContent=(ACC.old&&ACC.old.email)||'');
  for(const id in keep){const i=$('#'+id);if(i){i.value=keep[id].v;if(keep[id].f)i.focus()}}
+ const ae=$('#aEmail');if(ae&&!ae.value&&ACC.old&&!ACC.old.done&&ACC.old.email)ae.value=ACC.old.email;
  const sw=$('#savewhere');if(sw)sw.textContent=saveWhere()}
-function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');ACC.detail=String((e&&(e.message||e.code))||'').slice(0,300);try{console.error('Account sync:',e)}catch(x){}
+/* bringing over the progress of the Verb Atlas's old account, in the signed-in menu */
+function oldBox(){if(!OLD_FB)return'';const busy=ACC.obusy,note=ACC.note?`<p class="astat ok" role="status">${esc(ACC.note)}</p>`:'',err=ACC.oldErr?`<p class="astat warn" role="alert">${esc(ACC.oldErr)}</p>`:'',mv=moved();
+ if(ACC.old&&!ACC.old.done&&!ACC.old.dead&&!mv)return`<div class="aold"><p>This browser is still signed in to the Verb Atlas’s old account (<span class="oldm"></span>).</p>${err}<button class="btn pri" id="oldBring"${busy?' disabled':''}>${busy?'Bringing it over…':'Bring its progress into this account'}</button></div>`;
+ if(note||(mv&&!ACC.oldOpen))return`<div class="aold">${note||`<p class="anote">Your progress from the old Verb Atlas account was brought over.</p>`}</div>`;
+ if(!ACC.oldOpen)return`<div class="aold"><button type="button" class="linkbtn" id="oldOpen">Used the Verb Atlas’s old account? Bring its progress over</button></div>`;
+ return`<div class="aold"><p>Enter the email and password of your old Verb Atlas account. Its flashcard progress, decks and settings are added to this account; nothing is deleted.</p>
+  <form id="oldform" class="aform" novalidate><label for="oEmail">Old account’s email</label><input id="oEmail" type="email" autocomplete="off" inputmode="email" required>
+  <label for="oPass">Old account’s password</label><input id="oPass" type="password" autocomplete="off" required>${err}
+  <button class="btn pri" type="submit"${busy?' disabled':''}>${busy?'Bringing it over…':'Bring it over'}</button></form></div>`}
+function accErr(e){const c=String((e&&e.code)||'').replace(/^firestore\//,'');if(c==='signed-out')return;ACC.detail=String((e&&(e.message||e.code))||'').slice(0,300);try{console.error('Account sync:',e)}catch(x){}
+ if(c==='blocked-site'){setAcc('error','The account service doesn’t accept requests from this web address yet (its API key is limited to other sites).');return}
  if(c==='permission-denied'){setAcc('error','The database said “permission denied”. Its security rules don’t allow this yet.');return}
  if(c==='unauthenticated'){setAcc('error','Your sign-in has expired. Sign out, then sign in again.');return}
  if(c==='not-found'){setAcc('error','The database hasn’t been created yet.');return}
@@ -2640,44 +2725,61 @@ async function flush(){if(!ACC.store)return;if(ACC.flushing){ACC.again=true;retu
  if(!failed&&ACC.store&&ACC.uid===uid){ACC.last=Date.now();setAcc('synced')}
  if(ACC.again){ACC.again=false;queueSync()}}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'deadline-exceeded'}),ms))]);
-async function pull(){const names=['prefs','log','cardtext',...shardNames()],uid=ACC.uid;
- const snaps=await withTimeout(Promise.all(names.map(n=>ACC.store.get(n))),15000);if(ACC.uid!==uid)return;const rem={};
- snaps.forEach((sn,i)=>{const n=names[i];if(sn&&sn.exists){const d=sn.data();rem[n]=d;ACC.written[n]=JSON.stringify(d)}else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:2,c:{}})});
- const before=JSON.stringify([srs.cards,srs.set,srs.decks,st.nik,st.aff,st.gl]);mergeRemote(rem);
+function applyRemote(rem){const before=JSON.stringify([srs.cards,srs.set,srs.decks,st.nik,st.aff,st.gl]);mergeRemote(rem);
  if(JSON.stringify([srs.cards,srs.set,srs.decks,st.nik,st.aff,st.gl])!==before){if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render()}}
-async function signedIn(u){const m=ACC.fb;
- ACC.uid=u.uid;ACC.name=u.displayName||'';ACC.email=u.email||'';ACC.photo=u.photoURL||'';ACC.written={};
- const fs=m.getFirestore(ACC.app),ref=n=>m.doc(fs,'users',u.uid,'data',n);
- ACC.store={get:async n=>{const s=await m.getDoc(ref(n));return{exists:s.exists(),data:()=>s.data()}},set:(n,b)=>m.setDoc(ref(n),b)};
- // progress in this browser that belongs to a different account is not merged into this one
- if(srs.owner&&srs.owner!==u.uid){srs.cards={};srs.newDone=0;srs.extra=0;srs.resetAt=0;st.prefsAt=0;srs.log=cleanLog(null)}
+async function pull(){const names=['prefs','log','cardtext',...shardNames()],uid=ACC.uid;
+ const rem=await withTimeout(pullShared(),15000);if(ACC.uid!==uid)return;
+ for(const n of names){if(rem[n])ACC.written[n]=JSON.stringify(rem[n]);else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:2,c:{}})}
+ applyRemote(rem)}
+async function signedIn(a){const uid=a.uid;
+ clearTimeout(syncT);ACC.uid=uid;ACC.email=a.email||'';ACC.name=ACC.photo='';ACC.written={};ACC.coll=null;ACC.busy=false;ACC.note=ACC.oldErr='';ACC.oldOpen=false;
+ ACC.store={set:putDoc};
+ const o=ACC.old,same=!!(o&&!o.done&&!o.dead&&!moved()&&o.email&&ACC.email&&o.email.toLowerCase()===ACC.email.toLowerCase());
+ // Progress in this browser that belongs to a different account is not merged into this one. Progress from the
+ // Verb Atlas's old account (saved before the move to the shared account) is kept, unless this browser's old
+ // sign-in shows it belongs to someone with another email; that can still be brought over from the menu.
+ const fromOld=srs.owner&&srs.ownerProj!==FB_CFG.projectId;
+ if(srs.owner&&srs.owner!==uid&&!(fromOld&&(same||!o||o.uid!==srs.owner))){srs.cards={};srs.newDone=0;srs.extra=0;srs.resetAt=0;st.prefsAt=0;srs.log=cleanLog(null)}
  setAcc('connecting');
- try{await pull()}catch(e){if(ACC.uid===u.uid)accErr(e);return}
- if(ACC.uid!==u.uid)return;
- srs.owner=u.uid;saveSrsLocal();if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render();setAcc('synced');flush()}
-function signedOut(msg){clearTimeout(syncT);ACC.busy=false;ACC.uid=null;ACC.store=null;ACC.name=ACC.email=ACC.photo='';ACC.written={};setAcc('out',msg)}
+ try{await pull()}catch(e){if(ACC.uid===uid)accErr(e);return}
+ if(ACC.uid!==uid)return;
+ if(same){try{const n=await bringOver(o);if(n!=null)ACC.note=broughtNote(n)}catch(e){oldFail(e)}}
+ if(ACC.uid!==uid)return;
+ srs.owner=uid;srs.ownerProj=FB_CFG.projectId;saveSrsLocal();if(st.lang==='cards'&&!(cur&&cur.shown))cur=null;render();setAcc('synced');flush()}
+function signedOut(msg){clearTimeout(syncT);ACC.busy=ACC.obusy=false;ACC.uid=null;ACC.store=null;ACC.coll=null;ACC.name=ACC.email=ACC.photo='';ACC.note=ACC.oldErr='';ACC.written={};setAcc('out',msg)}
 async function initAccount(){
  if(!FB_CFG){setAcc('local');return}
  if(!onSite()){setAcc('elsewhere');return}
  setAcc('connecting');
- try{const m=await import('./fb.js');ACC.fb=m;ACC.app=m.initializeApp(FB_CFG);ACC.auth=m.getAuth(ACC.app);
-  m.onAuthStateChanged(ACC.auth,u=>{if(u){if(u.uid!==ACC.uid)signedIn(u)}else signedOut(ACC.state==='out'?ACC.msg:'')})}
- catch(e){setAcc('local')}}
+ ACC.old=await withTimeout(oldSignIn(),3000).catch(()=>null);
+ const a=readAcct();if(a)signedIn(a);else signedOut('')}
+/* signing in or out on the Tanach Reader or the Zmanim site, in another tab */
+function acctMoved(){if(!FB_CFG||!onSite()||ACC.state==='local'||ACC.state==='elsewhere')return false;const a=readAcct();
+ if(a&&a.uid!==ACC.uid){signedIn(a);return true}if(!a&&ACC.uid){signedOut('');return true}return false}
+window.addEventListener('storage',e=>{if(e.key===AKEY||e.key===null)acctMoved()});
 const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const authMsg=c=>/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'That email and password don’t match an account. Check them, or create an account.':/email-already-in-use/.test(c)?'There’s already an account with that email. Sign in instead.':/weak-password|password-does-not-meet/.test(c)?'Choose a password of at least 6 characters.':/invalid-email|missing-email/.test(c)?'That email address doesn’t look right.':/operation-not-allowed/.test(c)?'Email sign-in isn’t switched on for this site yet.':/too-many-requests/.test(c)?'Too many attempts. Wait a few minutes and try again.':/user-disabled/.test(c)?'This account has been turned off.':/quota-exceeded/.test(c)?'Today’s limit of emails has been reached. Please try again tomorrow.':/unauthorized-continue-uri|unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/network/.test(c)?'No connection — try again when you’re online.':'That didn’t work. Please try again.';
-function accSubmit(){const m=ACC.fb;if(!m||!ACC.auth||ACC.busy)return;const em=($('#aEmail')||{}).value||'',pw=($('#aPass')||{}).value||'',up=ACC.amode==='up';
+const authMsg=c=>/blocked-site/.test(c)?'The account service doesn’t accept sign-ins from this web address yet.':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'That email and password don’t match an account. Check them, or create an account.':/email-already-in-use/.test(c)?'There’s already an account with that email. Sign in instead.':/weak-password|password-does-not-meet/.test(c)?'Choose a password of at least 6 characters.':/invalid-email|missing-email/.test(c)?'That email address doesn’t look right.':/operation-not-allowed/.test(c)?'Email sign-in isn’t switched on for this site yet.':/too-many-requests/.test(c)?'Too many attempts. Wait a few minutes and try again.':/user-disabled/.test(c)?'This account has been turned off.':/quota-exceeded/.test(c)?'Today’s limit of emails has been reached. Please try again tomorrow.':/unauthorized-continue-uri|unauthorized-domain/.test(c)?'Sign-in isn’t enabled for this web address yet.':/network/.test(c)?'No connection — try again when you’re online.':'That didn’t work. Please try again.';
+function accSubmit(){if(!FB_CFG||ACC.busy)return;const em=($('#aEmail')||{}).value||'',pw=($('#aPass')||{}).value||'',up=ACC.amode==='up';
  ACC.note='';if(!okEmail(em.trim())){ACC.msg='Enter your email address, like name@example.com.';updateAcct();$('#aEmail').focus();return}
  if(!pw||(up&&pw.length<6)){ACC.msg=up?'Choose a password of at least 6 characters.':'Enter your password.';updateAcct();$('#aPass').focus();return}
  ACC.msg='';ACC.busy=true;updateAcct();
- (up?m.createUserWithEmailAndPassword:m.signInWithEmailAndPassword)(ACC.auth,em.trim(),pw)
-  .then(()=>{ACC.busy=false;ACC.amode='in'})
+ authCall(FB_CFG,up?'signUp':'signInWithPassword',{email:em.trim(),password:pw,returnSecureToken:true})
+  .then(j=>{ACC.busy=false;ACC.amode='in';const a=signInRecord(j,em.trim());writeAcct(a);signedIn(a)})
   .catch(e=>{ACC.busy=false;setAcc('out',authMsg((e&&e.code)||''));const p=$('#aPass');if(p){p.value='';p.focus()}})}
-function accForgot(){const m=ACC.fb;if(!m||!ACC.auth)return;const em=(($('#aEmail')||{}).value||'').trim();ACC.note='';
+function accForgot(){if(!FB_CFG)return;const em=(($('#aEmail')||{}).value||'').trim();ACC.note='';
  if(!okEmail(em)){ACC.msg='Type your email address above, then tap “Forgot your password?” again.';updateAcct();$('#aEmail').focus();return}
- m.sendPasswordResetEmail(ACC.auth,em,{url:location.origin+location.pathname})
+ authCall(FB_CFG,'sendOobCode',{requestType:'PASSWORD_RESET',email:em})
   .then(()=>{ACC.msg='';ACC.note=`If there’s an account for ${em}, a link to choose a new password is on its way. Check your spam folder too.`;updateAcct()})
-  .catch(e=>{setAcc('out',authMsg((e&&e.code)||''))})}
+  .catch(e=>{const c=(e&&e.code)||'';if(c!=='invalid-credential'){setAcc('out',authMsg(c));return}ACC.msg='';ACC.note=`If there’s an account for ${em}, a link to choose a new password is on its way. Check your spam folder too.`;updateAcct()})}
+function oldDone(p){ACC.obusy=true;ACC.note=ACC.oldErr='';updateAcct();
+ p.then(n=>{ACC.obusy=false;if(n!=null){ACC.note=broughtNote(n);ACC.oldOpen=false;queueSync()}updateAcct()})
+  .catch(e=>{ACC.obusy=false;oldFail(e);updateAcct()})}
+function oldSubmit(){if(!OLD_FB||ACC.obusy||!ACC.uid)return;const em=(($('#oEmail')||{}).value||'').trim(),pw=($('#oPass')||{}).value||'';
+ if(!okEmail(em)){ACC.note='';ACC.oldErr='Enter the email address of your old Verb Atlas account.';updateAcct();$('#oEmail').focus();return}
+ if(!pw){ACC.note='';ACC.oldErr='Enter the password of your old Verb Atlas account.';updateAcct();$('#oPass').focus();return}
+ oldDone(authCall(OLD_FB,'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(j=>bringOver(signInRecord(j,em))))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ACC.hiddenAt=Date.now();if(ACC.store)flush();return}
+ if(acctMoved())return;
  if(ACC.store&&ACC.hiddenAt&&Date.now()-ACC.hiddenAt>60000&&!ACC.flushing)pull().catch(()=>{})});
 
 /* ---------- panel ---------- */
@@ -2782,7 +2884,9 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(t.id==='syncNow'){if(ACC.store){setAcc('saving');pull().then(flush,accErr)}return}
  if(d.amode){ACC.amode=d.amode;ACC.msg='';ACC.note='';updateAcct();const i=$('#aEmail');if(i)i.focus();return}
  if(t.id==='aForgot'){accForgot();return}
- if(t.id==='gOut'){$('#acct').open=false;if(ACC.fb&&ACC.auth){clearTimeout(syncT);(async()=>{try{await flush()}catch(e){}ACC.fb.signOut(ACC.auth).catch(()=>{})})()}return}
+ if(t.id==='gOut'){$('#acct').open=false;if(ACC.uid){const uid=ACC.uid;clearTimeout(syncT);(async()=>{try{await flush()}catch(e){}const a=readAcct();if(a&&a.uid===uid)writeAcct(null);if(ACC.uid===uid)signedOut('')})()}return}
+ if(t.id==='oldBring'){if(ACC.old&&!ACC.obusy)oldDone(bringOver(ACC.old));return}
+ if(t.id==='oldOpen'){ACC.oldOpen=true;ACC.note=ACC.oldErr='';updateAcct();const i=$('#oEmail');if(i)i.focus();return}
  if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();srs.log=cleanLog(null);saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
  if(d.tc){st.tc=d.tc;render();return}
@@ -2808,7 +2912,7 @@ document.addEventListener('keydown',e=>{
   if(!cur.shown&&!other&&(e.key==='Enter'||(e.key===' '&&!inInput))){e.preventDefault();cur.typed=($('#fcin')||{}).value||cur.typed;cur.shown=true;render();return}
   if(cur.shown&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){e.preventDefault();rateCur(+e.key);return}}if(e.key==='Escape'){if($('#disp').open){$('#disp').open=false;$('#disp summary').focus();return}if($('#acct').open){$('#acct').open=false;$('#acctsum').focus();return}if(!$('#modal').hidden)closeModal();else $('#panel').classList.remove('open')}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
-document.addEventListener('submit',e=>{if(e.target.id==='aform'){e.preventDefault();accSubmit()}});
+document.addEventListener('submit',e=>{if(e.target.id==='aform'){e.preventDefault();accSubmit()}if(e.target.id==='oldform'){e.preventDefault();oldSubmit()}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
  if(tg.id==='selPsec'){resetPanel();st.psec[st.lang]=+tg.value;render();scrollTo(0,0);return}
  if(tg.id==='selExRoot'){st.exr[st.lang+(st.bin[st.lang]||0)]=tg.value;resetPanel();render();return}

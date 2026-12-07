@@ -33,18 +33,23 @@ The **Dictionary** button opens two dictionaries:
 
 ## Accounts (email and password)
 
-The **Account** button in the top bar lets a person create an account or sign in with an email address and password (Firebase Authentication), with a "Forgot your password?" reset email. They stay signed in on that device. Signed in, flashcard progress, study decks, deck settings and display settings are stored in Cloud Firestore at `users/<uid>/data/…`, which the security rules in `firestore.rules` let only that person read or write, so progress follows them to any device. Progress is merged card by card, keeping the most recent review; progress already in the browser is added to the account on first sign-in. Signed out, everything is saved in the browser's local storage.
+The Verb Atlas shares one account with the [Tanach Reader](https://rafidavidneville-code.github.io/tanach/) and the [Zmanim site](https://rafidavidneville-code.github.io/zmanim/): the Firebase project `accounts-for-ai-websites`. The three sites are on one web address, so they share the browser's storage, and the sign-in is kept in local storage under `tanach:acct` (where the Tanach Reader keeps it). Signing in or out on any of the three does it on all of them, also in tabs that are already open.
 
-**Study log for the Zmanim site.** Each card you rate is noted with its two sides (English and Hebrew) and the week it was studied in. Signed in, this is saved in two more documents, `users/<uid>/data/log` (the cards seen in each of the last four weeks, with each one's last rating, and today's numbers: cards ready now, studied today, new cards a day) and `users/<uid>/data/cardtext` (the English and Hebrew of the newest 4,000 cards studied). The Zmanim site reads them for its daily checklist ("today's flashcards") and for the Shabbat sheet, which revises every card seen that week. Values are kept as strings rather than arrays, to stay well within Firestore's limits per document.
+The **Account** button in the top bar lets a person sign in, create an account, or get a "Forgot your password?" email. Signed in, flashcard progress, study decks, deck settings and display settings are stored in Cloud Firestore at `users/<uid>/grammar/<doc>` (`prefs`, `log`, `cardtext` and the card shards `cards-<language>-<n>`), each document holding its JSON as one string field, `json`. If the security rules only open the Tanach Reader's collection, the documents go to `users/<uid>/tanach/grammar-<doc>` instead. Progress is merged card by card, keeping the most recent review; progress already in the browser is added to the account on first sign-in. Signed out, everything is saved in the browser's local storage. Firebase is reached over its REST API (Identity Toolkit, Secure Token and Firestore), so no SDK is loaded.
 
-The Firebase SDK (`fb.js`) is a local bundle of `firebase/app`, `firebase/auth` and `firebase/firestore/lite`, loaded only on the website. Setup:
+**Study log for the Zmanim site.** Each card you rate is noted with its two sides (English and Hebrew) and the week it was studied in. Signed in, this is saved in two more documents, `log` (the cards seen in each of the last four weeks, with each one's last rating, and today's numbers: cards ready now, studied today, new cards a day) and `cardtext` (the English and Hebrew of the newest 4,000 cards studied). The Zmanim site reads them for its daily checklist ("today's flashcards") and for the Shabbat sheet, which revises every card seen that week.
 
-1. Authentication → Sign-in method → **Email/Password** → enable it (the "Email link" option can stay off).
-2. Authentication → Settings → Authorized domains: add `rafidavidneville-code.github.io` (used by the password-reset link's "continue" button).
-3. Firestore Database → Rules: paste `firestore.rules` and publish.
-4. The project's web config is in `src/d_fb.js`; run `python3 build.py` after changing it.
+**The old Verb Atlas account.** Until December 2026 the Verb Atlas had accounts of its own, in the Firebase project `verb-atlas-9d820` (documents at `users/<uid>/data/<doc>`, kept by the Firebase SDK). Its progress is brought over once, and never deleted:
 
-To rebuild `fb.js`: `npm i firebase esbuild`, then bundle an entry that re-exports `initializeApp`, `getAuth`, `signInWithEmailAndPassword`, `createUserWithEmailAndPassword`, `sendPasswordResetEmail`, `signOut`, `onAuthStateChanged`, `getFirestore`, `doc`, `getDoc` and `setDoc` with `esbuild --bundle --format=esm --minify`.
+- If this browser is still signed in to the old account with the same email as the shared account, it happens by itself on sign-in.
+- If the emails differ, the account menu offers **Bring its progress into this account**.
+- On a device without the old sign-in, the account menu's **Used the Verb Atlas’s old account?** asks for the old account's email and password.
+
+Setup, in the Firebase console of `accounts-for-ai-websites`:
+
+1. Authentication → Sign-in method → **Email/Password** is enabled (the Tanach Reader already uses it).
+2. Firestore Database → Rules: paste `firestore.rules` and publish. It lets each signed-in person read and write only their own documents under `users/<uid>/`, for all three sites.
+3. Both projects' API keys and project IDs are in `src/d_fb.js`; run `python3 build.py` after changing them.
 
 ## Home-screen icon
 

@@ -1,8 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in person can read and write only their own progress.
-    match /users/{uid}/data/{doc} {
+    // For the shared project, accounts-for-ai-websites (Tanach Reader, Verb Atlas and Zmanim site).
+    // Each signed-in person can read and write only their own documents, in every collection under
+    // users/<uid>: tanach (the Tanach Reader), grammar (the Verb Atlas) and zmanim (the Zmanim site).
+    match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
