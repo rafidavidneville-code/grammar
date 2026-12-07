@@ -35,6 +35,8 @@ The **Dictionary** button opens two dictionaries:
 
 The **Account** button in the top bar lets a person create an account or sign in with an email address and password (Firebase Authentication), with a "Forgot your password?" reset email. They stay signed in on that device. Signed in, flashcard progress, study decks, deck settings and display settings are stored in Cloud Firestore at `users/<uid>/data/…`, which the security rules in `firestore.rules` let only that person read or write, so progress follows them to any device. Progress is merged card by card, keeping the most recent review; progress already in the browser is added to the account on first sign-in. Signed out, everything is saved in the browser's local storage.
 
+**Study log for the Zmanim site.** Each card you rate is noted with its two sides (English and Hebrew) and the week it was studied in. Signed in, this is saved in two more documents, `users/<uid>/data/log` (the cards seen in each of the last four weeks, with each one's last rating, and today's numbers: cards ready now, studied today, new cards a day) and `users/<uid>/data/cardtext` (the English and Hebrew of the newest 4,000 cards studied). The Zmanim site reads them for its daily checklist ("today's flashcards") and for the Shabbat sheet, which revises every card seen that week. Values are kept as strings rather than arrays, to stay well within Firestore's limits per document.
+
 The Firebase SDK (`fb.js`) is a local bundle of `firebase/app`, `firebase/auth` and `firebase/firestore/lite`, loaded only on the website. Setup:
 
 1. Authentication → Sign-in method → **Email/Password** → enable it (the "Email link" option can stay off).

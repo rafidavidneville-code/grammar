@@ -2344,8 +2344,34 @@ const itemKey=i=>i.t==='f'?i.id:i.t==='w'?'w|'+i.lk+'|'+i.he:i.t==='g'?'g|'+i.k:
 const cleanDecks=a=>Array.isArray(a)?a.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string').slice(0,50).map(d=>{const seen=new Set(),items=[];
  for(const x of Array.isArray(d.items)?d.items:[]){const c=cleanItem(x);if(c&&!seen.has(itemKey(c))){seen.add(itemKey(c));items.push(c)}}
  return{id:d.id.slice(0,40),name:d.name.slice(0,40),roots:[...new Set((Array.isArray(d.roots)?d.roots:[]).filter(r=>typeof r==='string'&&r.length<12))].slice(0,500),items:items.slice(0,1500)}}):[];
-const srs=(()=>{const o={cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',deck:'',target:'',newPerDay:15,typing:false},decks:[]};
- try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;o.owner=x.owner||'';o.decks=cleanDecks(x.decks);Object.assign(o.set,x.set||{})}}catch(e){}return o})();
+/* ---------- study log, for other sites on the same account ----------
+   Each card you rate is noted with its two sides (English and Hebrew), so that the Zmanim site's daily checklist can
+   list the day's cards and its Shabbat sheet can revise every card seen that week (Sunday to Shabbat).
+   log.text: card id → "English<TAB>Hebrew" (the newest 4000); log.seen: week (its Sunday, YYYY-MM-DD) → card id →
+   "first seen that week (minutes since 1970),last rating 1–4,times rated"; the last four weeks are kept. (Strings, not
+   arrays, keep Firestore's per-document index entries low.)
+   Saved in the account as users/<uid>/data/log (seen + today's numbers) and users/<uid>/data/cardtext. */
+const cleanLog=x=>{const o={text:{},seen:{}};if(x&&typeof x==='object'){if(x.text&&typeof x.text==='object')o.text=x.text;if(x.seen&&typeof x.seen==='object')o.seen=x.seen}return o};
+const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const weekOf=d=>{const s=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());return isoDay(s)};
+function sides(c){let ex;try{ex=face(c).export}catch(e){return null}if(!ex||ex.length<2)return null;
+ const[a,b]=ex.map(x=>String(x||'').slice(0,300));return isHeb(a)&&!isHeb(b)?[b,a]:[a,b]}
+function trimLog(){const ws=Object.keys(srs.log.seen).sort();for(const w of ws.slice(0,Math.max(0,ws.length-4)))delete srs.log.seen[w];
+ const ids=Object.keys(srs.log.text);if(ids.length>4000)for(const id of ids.slice(0,ids.length-4000))delete srs.log.text[id]}
+const seenOf=v=>{const a=String(v||'').split(',').map(Number);return a.length===3&&a.every(isFinite)?a:null};
+function logSeen(c,r){if(!c||!c.id)return;const sd=sides(c);if(sd){delete srs.log.text[c.id];srs.log.text[c.id]=sd.join('\t')}
+ const w=weekOf(new Date()),wk=srs.log.seen[w]||(srs.log.seen[w]={}),prev=seenOf(wk[c.id]);
+ wk[c.id]=[prev?prev[0]:Math.round(Date.now()/6e4),r,(prev?prev[2]:0)+1].join(',');trimLog()}
+function mergeLog(rl,rt){if(rt&&rt.text&&typeof rt.text==='object')for(const id in rt.text)if(!srs.log.text[id]&&typeof rt.text[id]==='string')srs.log.text[id]=rt.text[id];
+ if(rl&&rl.seen&&typeof rl.seen==='object')for(const w in rl.seen){const a=srs.log.seen[w]||(srs.log.seen[w]={}),b=rl.seen[w]||{};
+  for(const id in b){const x=seenOf(a[id]),y=seenOf(b[id]);if(!y)continue;a[id]=(!x?y:[Math.min(x[0],y[0]),x[2]>=y[2]?x[1]:y[1],Math.max(x[2],y[2])]).join(',')}}
+ trimLog()}
+/* today's numbers, for the checklist: cards ready to study now, and how many were rated today */
+function todayInfo(){let q;try{q=queue()}catch(e){return null}const w=srs.log.seen[weekOf(new Date())]||{},start=new Date();start.setHours(0,0,0,0);
+ let studied=0;for(const id in srs.cards){const c=srs.cards[id];if((c.t||0)>=start.getTime())studied++}
+ return{day:isoDay(new Date()),ready:readyN(q),learn:q.learn.length,due:q.due.length,fresh:q.fresh.length,studied,week:Object.keys(w).length,newPerDay:srs.set.newPerDay}}
+const srs=(()=>{const o={log:cleanLog(null),cards:{},day:'',newDone:0,set:{forms:['bh','ba','mh','mod'],tk:['past','future','present','imperative','infinitive'],scope:'all',root:'',deck:'',target:'',newPerDay:15,typing:false},decks:[]};
+ try{const x=JSON.parse(localStorage.getItem(SRS_KEY)||'null');if(x){o.cards=x.cards||{};o.day=x.day||'';o.newDone=x.newDone||0;o.extra=x.extra||0;o.resetAt=x.resetAt||0;o.owner=x.owner||'';o.log=cleanLog(x.log);o.decks=cleanDecks(x.decks);Object.assign(o.set,x.set||{})}}catch(e){}return o})();
 const saveSrsLocal=()=>{try{localStorage.setItem(SRS_KEY,JSON.stringify(srs))}catch(e){}};
 const saveSrs=()=>{saveSrsLocal();queueSync()};
 const saveSet=()=>{st.prefsAt=Date.now();saveLocal();saveSrs()};
@@ -2429,7 +2455,7 @@ function sched(s0,r){const now=Date.now(),s=s0?Object.assign({},s0):{ease:2.5,iv
 const ivlTxt=ms=>ms<36e5?Math.max(1,Math.round(ms/MIN))+' min':ms<DAY?Math.round(ms/36e5)+' h':ms<30*DAY?Math.round(ms/DAY)+' d':(ms/(30*DAY)).toFixed(1)+' mo';
 const focusAns=()=>{if(!srs.set.typing||st.fv!=='study')return;const i=$('#fcin');if(i)try{i.focus({preventScroll:true})}catch(e){}};
 function pickCard(){const q=queue();const c=q.learn[0]||q.due[0]||q.fresh[0]||null;cur=c?{c,shown:false,typed:''}:null}
-function rateCur(r){const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],r);saveSrs();pickCard();render();focusAns()}
+function rateCur(r){const id=cur&&cur.c.id;if(!id)return;if(!srs.cards[id])srs.newDone++;srs.cards[id]=sched(srs.cards[id],r);logSeen(cur.c,r);saveSrs();pickCard();render();focusAns()}
 const unify=x=>strip(plain(x)).replace(/[ךםןףץ]/g,c=>UNSOF[c]).replace(/[^א-ת]/g,'');
 const isHeb=x=>/[א-ת]/.test(x||'');
 const normEn=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9\s'-]/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the) /,'');
@@ -2558,12 +2584,12 @@ const SHARDS=4;
 const shardNames=()=>[...ORDER,'x'].flatMap(l=>Array.from({length:SHARDS},(_,i)=>`cards-${l}-${i}`));
 const packS=s=>[Math.round((s.ease||2.5)*100),s.ivl||0,s.reps||0,s.lapses||0,s.step==null?-1:s.step,Math.round((s.due||0)/6e4),Math.round((s.t||0)/6e4)].join(',');
 const unpackS=v=>{const a=Array.isArray(v)?v:String(v).split(',').map(Number);if(a.length<7||a.some(x=>!isFinite(x)))return null;return{ease:a[0]/100,ivl:a[1],reps:a[2],lapses:a[3],step:a[4]<0?null:a[4],due:a[5]*6e4,t:a[6]*6e4}};
-function bodies(){const b={prefs:{v:2,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,decks:decks(),day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
+function bodies(){const b={log:{v:1,seen:srs.log.seen,today:todayInfo()},cardtext:{v:1,text:srs.log.text},prefs:{v:2,nik:st.nik,aff:st.aff,gl:st.gl,prefsAt:st.prefsAt||0,set:srs.set,decks:decks(),day:srs.day,newDone:srs.newDone,extra:srs.extra||0,resetAt:srs.resetAt||0}};
  for(const n of shardNames())b[n]={v:2,c:{}};
  for(const id in srs.cards){const lk=id.slice(0,id.indexOf('|'));if(L[lk])b[`cards-${lk}-${fnv(id)%SHARDS}`].c[id.slice(lk.length+1)]=packS(srs.cards[id]);else if(/^[wgc]\|/.test(id))b[`cards-x-${fnv(id)%SHARDS}`].c[id]=packS(srs.cards[id])}
  return b}
 const newer=(a,b)=>{const ta=a.t||0,tb=b.t||0;if(ta!==tb)return ta>tb?a:b;const ra=(a.reps||0)+(a.lapses||0),rb=(b.reps||0)+(b.lapses||0);if(ra!==rb)return ra>rb?a:b;return (a.due||0)>=(b.due||0)?a:b};
-function mergeRemote(rem){const p=rem.prefs;
+function mergeRemote(rem){const p=rem.prefs;mergeLog(rem.log,rem.cardtext);
  const resetAt=Math.max(srs.resetAt||0,(p&&p.resetAt)||0);srs.resetAt=resetAt;
  if(p&&(p.prefsAt||0)>(st.prefsAt||0)){for(const k of ['nik','aff','gl'])if(typeof p[k]==='boolean')st[k]=p[k];if(p.set&&typeof p.set==='object')Object.assign(srs.set,p.set);if(Array.isArray(p.decks))srs.decks=cleanDecks(p.decks);st.prefsAt=p.prefsAt}
  if(p&&p.day){if(p.day===srs.day){srs.newDone=Math.max(srs.newDone||0,p.newDone||0);srs.extra=Math.max(srs.extra||0,p.extra||0)}else if(p.day===today()){srs.day=p.day;srs.newDone=p.newDone||0;srs.extra=p.extra||0}}
@@ -2614,7 +2640,7 @@ async function flush(){if(!ACC.store)return;if(ACC.flushing){ACC.again=true;retu
  if(!failed&&ACC.store&&ACC.uid===uid){ACC.last=Date.now();setAcc('synced')}
  if(ACC.again){ACC.again=false;queueSync()}}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'deadline-exceeded'}),ms))]);
-async function pull(){const names=['prefs',...shardNames()],uid=ACC.uid;
+async function pull(){const names=['prefs','log','cardtext',...shardNames()],uid=ACC.uid;
  const snaps=await withTimeout(Promise.all(names.map(n=>ACC.store.get(n))),15000);if(ACC.uid!==uid)return;const rem={};
  snaps.forEach((sn,i)=>{const n=names[i];if(sn&&sn.exists){const d=sn.data();rem[n]=d;ACC.written[n]=JSON.stringify(d)}else if(n!=='prefs'&&!(n in ACC.written))ACC.written[n]=JSON.stringify({v:2,c:{}})});
  const before=JSON.stringify([srs.cards,srs.set,srs.decks,st.nik,st.aff,st.gl]);mergeRemote(rem);
@@ -2624,7 +2650,7 @@ async function signedIn(u){const m=ACC.fb;
  const fs=m.getFirestore(ACC.app),ref=n=>m.doc(fs,'users',u.uid,'data',n);
  ACC.store={get:async n=>{const s=await m.getDoc(ref(n));return{exists:s.exists(),data:()=>s.data()}},set:(n,b)=>m.setDoc(ref(n),b)};
  // progress in this browser that belongs to a different account is not merged into this one
- if(srs.owner&&srs.owner!==u.uid){srs.cards={};srs.newDone=0;srs.extra=0;srs.resetAt=0;st.prefsAt=0}
+ if(srs.owner&&srs.owner!==u.uid){srs.cards={};srs.newDone=0;srs.extra=0;srs.resetAt=0;st.prefsAt=0;srs.log=cleanLog(null)}
  setAcc('connecting');
  try{await pull()}catch(e){if(ACC.uid===u.uid)accErr(e);return}
  if(ACC.uid!==u.uid)return;
@@ -2757,7 +2783,7 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(d.amode){ACC.amode=d.amode;ACC.msg='';ACC.note='';updateAcct();const i=$('#aEmail');if(i)i.focus();return}
  if(t.id==='aForgot'){accForgot();return}
  if(t.id==='gOut'){$('#acct').open=false;if(ACC.fb&&ACC.auth){clearTimeout(syncT);(async()=>{try{await flush()}catch(e){}ACC.fb.signOut(ACC.auth).catch(()=>{})})()}return}
- if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
+ if(t.id==='resetSrs'){if(st.resetAsk){srs.cards={};srs.newDone=0;srs.resetAt=Date.now();srs.log=cleanLog(null);saveSrs();st.resetAsk=false;cur=null}else st.resetAsk=true;render();return}
  if(d.tl){st.tl=d.tl;render();return}
  if(d.tc){st.tc=d.tc;render();return}
  if(d.goterm){closeModal();st.tl=L[st.lang]?st.lang:(st.tl||'all');st.tc='all';st.lang='terms';st.dtab='terms';st.q=G[d.goterm].t;render();setHash();scrollTo(0,0);return}
