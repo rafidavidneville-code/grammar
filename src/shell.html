@@ -408,6 +408,18 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 @media(max-width:520px){.qopts{grid-template-columns:1fr}}
 
 /* prefixes & particles */
+.lfilt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px}.lfl{font-size:13px;font-weight:700;color:var(--mute);margin-inline-end:2px}
+.lfb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
+.lfb:hover{border-color:var(--acc)}.lfb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pgrow{display:grid;grid-template-columns:7.5em 1fr;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.pgb{display:flex;flex-direction:column}.pgb .he{font-size:20px}.pgb small{color:var(--mute);font-size:12.5px}
+.pgl{display:flex;flex-wrap:wrap;gap:6px}
+.pgc{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:5px 10px;font:inherit;font-size:13.5px;cursor:pointer;text-align:start}
+.pgc:hover{border-color:var(--acc)}.pgc .he{font-size:17px}.pgc small{color:var(--mute);font-size:11.5px}
+@media(max-width:520px){.pgrow{grid-template-columns:1fr;gap:6px}.pgb{flex-direction:row;align-items:baseline;gap:8px}}
+.wbl{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.wbins .chip small{font-size:12px}
+.regnote{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--soft)}
 .pkh{margin-top:22px}.pkh small{font-weight:400;color:var(--mute);font-size:15px;margin-inline-start:6px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
 .pcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;min-height:120px}
