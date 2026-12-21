@@ -25,7 +25,7 @@ bh:[
 {r:'עמד',like:'עמד',m:{qal:'stand',hifil:'set up',hofal:'be stationed'},pp:{hifil:'הֶ+עֱמִיד יַ+עֲמִיד מַ+עֲמִיד'},w:[['עַמּוּד','pillar'],['מַעֲמָד','station, position'],['עֶמְדָּה','standing place']]},
 {r:'עזב',like:'עמד',m:{qal:'leave',nifal:'be forsaken'},w:[['עִזָּבוֹן','wares (left for sale)'],['עֲזוּבָה','desolation; the forsaken land']]},
 {r:'עבד',like:'עמד',m:{qal:'serve',hifil:'enslave'},pp:{hifil:'הֶ+עֱבִיד יַ+עֲבִיד מַ+עֲבִיד'},w:[['עֶבֶד','servant'],['עֲבוֹדָה','work; worship'],['עַבְדוּת','slavery']]},
-{r:'אכל',like:'אכל',m:{qal:'eat',nifal:'be eaten',hifil:'feed'},pp:{nifal:'נֶ+אֱכַל יֵ+אָכֵל נֶ+אֱכָל',hifil:'הֶ+אֱכִיל יַ+אֲכִיל מַ+אֲכִיל'},w:[['אֹכֶל','food'],['מַאֲכָל','food, meal'],['אָכְלָה','food (for eating)']]},
+{r:'אכל',like:'אכל',m:{qal:'eat',nifal:'be eaten',hifil:'feed',pual:'be devoured'},pp:{nifal:'נֶ+אֱכַל יֵ+אָכֵל נֶ+אֱכָל',hifil:'הֶ+אֱכִיל יַ+אֲכִיל מַ+אֲכִיל'},w:[['אֹכֶל','food'],['מַאֲכָל','food, meal'],['אָכְלָה','food (for eating)']]},
 {r:'נפל',like:'נפל',m:{qal:'fall',hifil:'cause to fall'},pp:{hifil:'הִ+פִּיל יַ+פִּיל מַ+פִּיל'},w:[['מַפָּל','fall, refuse'],['נֵפֶל','miscarriage'],['מַפֵּלָה','ruin']]},
 {r:'נשך',like:'נפל',m:{qal:'bite'},w:[['נֶשֶׁךְ','interest (on a loan)']]},
 {r:'ישב',like:'ישב',m:{qal:'sit',nifal:'be inhabited',hifil:'seat',hofal:'be made to dwell'},pp:{nifal:'נוֹ+שַׁב יִ+וָּשֵׁב נוֹ+שָׁב',hifil:'הוֹ+שִׁיב יוֹ+שִׁיב מוֹ+שִׁיב'},w:[['מוֹשָׁב','seat; dwelling'],['תּוֹשָׁב','resident'],['יֹשֵׁב','inhabitant']]},
@@ -73,7 +73,13 @@ bh:[
 {r:'גאל',like:'שאל',m:{nifal:'be redeemed'},w:[['גְּאֻלָּה','redemption'],['גֹּאֵל','redeemer, kinsman']]},
 {r:'ברך',like:'שאל',m:{piel:'bless',pual:'be blessed',hitpael:'bless oneself'},w:[['בְּרָכָה','blessing'],['בֶּרֶךְ','knee']]},
 {r:'מלא',like:'מצא',m:{piel:'fill',pual:'be filled'},w:[['מְלֹא','fullness'],['מִלֻּאִים','ordination; settings']]},
-{r:'נבא',like:'מצא',m:{hitpael:'prophesy'},w:[['נָבִיא','prophet'],['נְבוּאָה','prophecy']]}
+{r:'נבא',like:'מצא',m:{hitpael:'prophesy'},w:[['נָבִיא','prophet'],['נְבוּאָה','prophecy']]},
+{r:'אבד',like:'אכל',m:{qal:'perish',piel:'destroy',hifil:'wipe out'},w:[['אֲבֵדָה','lost thing'],['אֲבַדּוֹן','destruction']]},
+{r:'חבר',like:'עמד',m:{piel:'join',pual:'be joined',hitpael:'ally oneself'},w:[['חָבֵר','companion'],['חֶבֶר','band, company']]},
+{r:'נתץ',like:'נפל',m:{qal:'tear down',nifal:'be torn down',piel:'tear down',pual:'be torn down'},w:[]},
+{r:'שגע',like:'שמע',m:{pual:'be mad',hitpael:'act like a madman'},w:[['שִׁגָּעוֹן','madness']]},
+{r:'הלל',like:'סבב',m:{piel:'make a fool of',hitpael:'act like a madman'},w:[]},
+{r:'שחת',like:'שאל',m:{nifal:'be ruined',piel:'ruin',hifil:'destroy',hofal:'be blemished'},w:[['מַשְׁחִית','destroyer'],['שַׁחַת','pit']]}
 ],
 ba:[
 {r:'כתב',m:{peal:'write',itpeel:'be written'},w:[['כְּתָבָא','document'],['כְּתוּבָּה','marriage contract'],['דִּכְתִיב','as it is written']]},
@@ -166,7 +172,9 @@ mh:[
 {r:'שקה',like:'עשה',m:{hifil:'give to drink'},w:[['מַשְׁקֶה','drink, liquid']]},
 {r:'טמא',like:'קרא',m:{piel:'make impure',nitpael:'become impure'},w:[['טֻמְאָה','impurity'],['טָמֵא','impure']]},
 {r:'נכר',like:'נטל',m:{hifil:'recognize',hofal:'be recognizable'},w:[['הֶכֵּר','recognition'],['נָכְרִי','foreigner']]},
-{r:'קלל',like:'מדד',m:{piel:'curse',pual:'be cursed',hifil:'be lenient'},w:[['קַל','light; lenient'],['קְלָלָה','curse']]}
+{r:'קלל',like:'מדד',m:{piel:'curse',pual:'be cursed',hifil:'be lenient'},w:[['קַל','light; lenient'],['קְלָלָה','curse']]},
+{r:'נגב',like:'נטל',m:{piel:'wipe dry'},w:[]},
+{r:'נדב',like:'נטל',m:{nitpael:'give freely'},w:[['נְדָבָה','freewill offering']]}
 ],
 mod:[
 {r:'כתב',m:{qal:'write',nifal:'be written',hitpael:'correspond',hifil:'dictate'},w:[['מִכְתָּב','letter'],['כַּתָּב','reporter'],['כְּתֹבֶת','address'],['כְּתִיבָה','writing']]},
@@ -208,7 +216,7 @@ mod:[
 {r:'שמע',like:'שׁמע',m:{qal:'hear',nifal:'sound',hifil:'play (a sound)',hofal:'be voiced'},pp:{nifal:'נִ+שְׁמַע נִ+שְׁמָע יִ+שָּׁמַע',hifil:'הִ+שְׁמִיעַ מַ+שְׁמִיעַ יַ+שְׁמִיעַ'},w:[['שְׁמוּעָה','rumour'],['מַשְׁמָעוּת','meaning'],['מִשְׁמַעַת','discipline']]},
 {r:'פתח',like:'שׁמע',m:{qal:'open',nifal:'be opened'},pp:{nifal:'נִ+פְתַּח נִ+פְתָּח יִ+פָּתַח'},w:[['מַפְתֵּחַ','key'],['פֶּתַח','opening'],['פְּתִיחָה','opening (event)']]},
 {r:'חגג',like:'חגג',m:{qal:'celebrate'},w:[['חַג','festival'],['חֲגִיגָה','celebration']]},
-{r:'הלך',like:'הלך',m:{qal:'go',hitpael:'walk around',hifil:'lead',hofal:'be led'},pp:{hitpael:'הִתְ+הַלֵּךְ מִתְ+הַלֵּךְ יִתְ+הַלֵּךְ'},w:[['הֲלִיכָה','walk'],['מַהֲלָךְ','course, move'],['תַּהֲלִיךְ','process'],['הֲלָכָה','Jewish law']]},
+{r:'הלך',like:'הלך',m:{qal:'go',hitpael:'walk around',hifil:'lead',hofal:'be led',piel:'walk about'},pp:{hitpael:'הִתְ+הַלֵּךְ מִתְ+הַלֵּךְ יִתְ+הַלֵּךְ'},w:[['הֲלִיכָה','walk'],['מַהֲלָךְ','course, move'],['תַּהֲלִיךְ','process'],['הֲלָכָה','Jewish law']]},
 {r:'רקד',m:{qal:'dance'},w:[['רִקּוּד','dance'],['רַקְדָן','dancer']]},
 {r:'קפץ',m:{qal:'jump'},w:[['קְפִיצָה','jump'],['קְפִיץ','spring (coil)']]},
 {r:'סדר',m:{piel:'arrange',hitpael:'get organised'},w:[['סֵדֶר','order'],['סִדּוּר','prayer book; arrangement'],['מִסְדְּרוֹן','corridor']]},
@@ -242,5 +250,10 @@ mod:[
 {r:'מלא',like:'קרא',m:{piel:'fill',pual:'be filled',hitpael:'fill up'},w:[['מִלּוּי','filling'],['מְלַאי','stock']]},
 {r:'עלם',like:'עבד',m:{nifal:'disappear',hitpael:'ignore',hifil:'hide'},w:[['הֶעְלֵם','concealment'],['הִתְעַלְּמוּת','disregard']]},
 {r:'עבר',like:'עבד',m:{qal:'pass',hifil:'transfer',hofal:'be transferred'},w:[['עָבָר','past'],['מַעֲבָר','crossing']]},
-{r:'סבב',like:'חגג',m:{qal:'go around',nifal:'revolve',piel:'turn',pual:'be turned',hitpael:'turn around',hifil:'cause',hofal:'be caused'},w:[['סִבָּה','reason'],['סְבִיבָה','environment']]}
+{r:'סבב',like:'חגג',m:{qal:'go around',nifal:'revolve',piel:'turn',pual:'be turned',hitpael:'turn around',hifil:'cause',hofal:'be caused'},w:[['סִבָּה','reason'],['סְבִיבָה','environment']]},
+{r:'אבד',like:'אכל',m:{qal:'be lost',piel:'lose'},w:[['אֲבֵדָה','lost property'],['אָבוּד','lost']]},
+{r:'אמץ',like:'אכל',m:{piel:'adopt',pual:'be adopted',hitpael:'make an effort'},w:[['אִמּוּץ','adoption'],['מַאֲמָץ','effort']]},
+{r:'ארך',like:'אכל',m:{hifil:'extend',hofal:'be extended'},w:[['אֹרֶךְ','length'],['אָרֹךְ','long']]},
+{r:'סים',like:'שׂים',m:{piel:'finish',pual:'be finished',hitpael:'end'},w:[['סִיּוּם','end, completion'],['סִיֹּמֶת','suffix']]},
+{r:'בין',like:'שׂים',m:{hifil:'understand',hofal:'be understood'},w:[['בִּינָה','understanding'],['הֲבָנָה','understanding']]}
 ]};

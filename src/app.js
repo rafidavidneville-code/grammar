@@ -457,7 +457,7 @@ const PARA='__para';
 function paraList(lk){const lang=L[lk],out=[];
  lang.binyanim.forEach((b,bi)=>{const P=patRoots(lk,lang,b),defR=strip(b.root),rx=P.reg.find(x=>x.e.r===defR)||P.reg[0];
   out.push({lk,b,bi,wi:-1,e:rx?rx.e:{r:defR,m:{}},f:rx?rx.f:strongForms(lang,b,parseRoot(b.root))});
-  lang.weak.forEach((w,wi)=>{const xs=weakExamples(lk,lang,w,b),x=xs.find(y=>y.att)||xs[0];if(x)out.push({lk,b,bi,wi,w,e:x.e,f:x.f})})});
+  lang.weak.forEach((w,wi)=>{const x=weakExamples(lk,lang,w,b).find(y=>y.att);if(x)out.push({lk,b,bi,wi,w,e:x.e,f:x.f})})});
  return out}
 function paraCards(only){const S=srs.set,out=[],seen=new Set();
  for(const lk of only?[only]:ORDER){const lang=L[lk];for(const x of paraList(lk)){if(S.scope==='simple'&&x.bi)continue;
@@ -506,23 +506,25 @@ function face(c){
  if(c.kind==='v'){const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk);
   const vp=verbPrompt(c);
   return{meta:`<span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)} · root <span class="he">${esc(c.e.r)}</span>${vp?'':' (model root)'} · <span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}`,
-   q:vp?`How do you say <b>“${esc(vp)}”</b>?`:`Conjugate <span class="he">${esc(c.e.r)}</span> in <span class="he">${esc(b.heb)}</span>`,sub:`${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}`,he:true,answer:plain(c.s),export:[`${vp||c.e.r+' in '+b.heb} (${lang.name}; ${c.T.n}; ${PLONG[c.p]||c.p})`,plain(c.s)]}}
+   q:`How do you say <b>“${esc(vp||c.e.r)}”</b>?`,en:vp?`“${esc(vp)}”`:'',sub:`${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}`,he:true,answer:plain(c.s),export:[`${vp||c.e.r+' in '+b.heb} (${lang.name}; ${c.T.n}; ${PLONG[c.p]||c.p})`,plain(c.s)]}}
  if(c.kind==='w'){const it=c.it;return{meta:`<span class="ldot" data-l="${it.lk}"></span>${esc(L[it.lk].name)} · word${it.r?` from <span class="he">${esc(it.r)}</span>`:''}`,
-  q:`What does <span class="he qhe">${esc(st.nik?it.he:strip(it.he))}</span> mean?`,he:false,answer:it.en,say:plain(it.he),ans:`<p class="fcen">${bidi(esc(it.en))}</p>`,
-  extra:it.r?`<button class="btn" data-openroot="${esc(it.r)}">The root <span class="he">${esc(it.r)}</span> in the dictionary →</button>`:'',export:[it.he,it.en]}}
- if(c.kind==='g'){const t=G[c.it.k];return{meta:'Grammar term',q:`What is <span class="he qhe">${esc(t.h)}</span>?`,he:false,answer:t.t,
-  ans:`<p class="fcen"><b>${bidi(esc(t.t))}</b></p><p class="use">${bidi(esc(t.b))}</p>`,extra:`<button class="btn" data-term="${esc(c.it.k)}">Full explanation</button>`,export:[t.h,t.t+' — '+t.b]}}
- const it=c.it,hb=isHeb(it.b);return{meta:'My card',q:`<span class="cfront${isHeb(it.f)?' he':''}">${bidi(esc(it.f)).replace(/\n/g,'<br>')}</span>`,he:hb,answer:it.b,
-  ans:`<p class="fcen${hb?' he':''}">${bidi(esc(it.b)).replace(/\n/g,'<br>')}</p>`,say:hb?it.b:'',export:[it.f,it.b]}}
+  q:`How do you say <b>“${bidi(esc(it.en))}”</b>?`,he:true,answer:plain(it.he),say:plain(it.he),ans:`<p class="fcen he fche">${esc(st.nik?it.he:strip(it.he))}</p>`,en:`“${bidi(esc(it.en))}”`,
+  extra:it.r?`<button class="btn" data-openroot="${esc(it.r)}">The root <span class="he">${esc(it.r)}</span> in the dictionary →</button>`:'',export:[it.en,it.he]}}
+ if(c.kind==='g'){const t=G[c.it.k];return{meta:'Grammar term',q:`What is <b>“${bidi(esc(t.t))}”</b> in Hebrew?`,he:true,answer:plain(t.h),say:plain(t.h),
+  ans:`<p class="fcen he fche">${esc(t.h)}</p>`,en:`<b>${bidi(esc(t.t))}</b> — ${bidi(esc(t.b))}`,extra:`<button class="btn" data-term="${esc(c.it.k)}">Full explanation</button>`,export:[t.t+' — '+t.b,t.h]}}
+ const it=c.it,sw=isHeb(it.f)&&!isHeb(it.b),fr=sw?it.b:it.f,bk=sw?it.f:it.b,hb=isHeb(bk),br=x=>bidi(esc(x)).replace(/\n/g,'<br>');
+ return{meta:'My card',q:`<span class="cfront${isHeb(fr)?' he':''}">${br(fr)}</span>`,he:hb,answer:bk,
+  ans:`<p class="fcen${hb?' he fche':''}">${br(bk)}</p>`,en:isHeb(fr)?'':br(fr),say:hb?bk:'',export:[fr,bk]}}
 function cardHTML(){const{c,shown}=cur,f=face(c),ty=srs.set.typing;
  const front=`<div class="fcmeta">${f.meta}</div><p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}`;
  if(!shown)return `<div class="fc">${front}${ty?`<input id="fcin" class="fcin" ${f.he?'dir="rtl" lang="he"':'dir="ltr" lang="en"'} placeholder="Type your answer" value="${esc(cur.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">`:''}<div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">${ty?'Enter shows the answer':'Space or Enter shows the answer'} · 1 2 3 4 rate it</p></div>`;
  const ok=ty?checkTyped(cur.typed,f.answer):null,s0=srs.cards[c.id];
  const rates=[[1,'Again'],[2,'Hard'],[3,'Good'],[4,'Easy']].map(([r,n])=>`<button class="rate r${r}" data-rate="${r}"><b>${n}</b><small>${ivlTxt(sched(s0,r).due-Date.now())}</small></button>`).join('');
  const chk=ok===null?'':`<p class="chk ${ok?'ok':'no'}">${ok?(f.he?'✓ Your letters match':'✓ That matches'):'✗ You typed'} <span${isHeb(cur.typed)?' class="he"':''}>${esc(cur.typed)}</span></p>`;
- if(c.kind!=='v')return `<div class="fc">${front}<div class="fcans">${f.ans}${f.say&&'speechSynthesis' in window?`<button class="btn" data-say="${esc(f.say)}">▶ Hear it</button>`:''}${chk}</div><div class="rates">${rates}</div>${f.extra?`<div class="fcx">${f.extra}</div>`:''}</div>`;
+ const below=f.en?`<p class="fcbelow">${f.en}</p>`:'';
+ if(c.kind!=='v')return `<div class="fc">${front}<div class="fcans">${f.ans}${below}${f.say&&'speechSynthesis' in window?`<button class="btn" data-say="${esc(f.say)}">▶ Hear it</button>`:''}${chk}</div><div class="rates">${rates}</div>${f.extra?`<div class="fcx">${f.extra}</div>`:''}</div>`;
  const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk),g=engl(c.e.m[c.bk]);
- return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${chk}</div>
+ return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${f.en?`<p class="fcbelow">${f.en} <small>${f.sub}</small></p>`:''}${chk}</div>
  <div class="rates">${rates}</div></div>
  <h3 class="sech">The whole table — <span class="he">${esc(c.e.r)}</span> in <span class="he">${esc(b.heb)}</span></h3>
  ${tenseCards(lang,rootForms(lang,c.e,c.bk),{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},g,{hl:{k:c.T.k,p:c.p},cmp:cmpFor(lang,c.e,b)})}
@@ -589,14 +591,14 @@ function vStudy(){const all=allCards();if(!cur||!all.some(x=>x.id===cur.c.id))pi
  ${body}`}
 /* multiple choice: practice only, doesn't change the schedule */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let WORDPOOL=null;const wordPool=()=>WORDPOOL||(WORDPOOL=ORDER.flatMap(l=>(RT[l]||[]).flatMap(e=>(e.w||[]).map(x=>x[1]))));
+let WORDPOOL=null;const wordPoolHe=()=>WORDPOOL||(WORDPOOL=ORDER.flatMap(l=>(RT[l]||[]).flatMap(e=>(e.w||[]).map(x=>plain(x[0])))));
 function quizQ(c,l){const f=face(c);let pool=[],key;
  if(c.kind==='v'){const lang=L[c.lk],fm=rootForms(lang,c.e,c.bk);for(const k in fm)if(lang.persons[k]&&typeof fm[k]==='string')fm[k].split(' ').forEach(x=>{if(x&&x!=='-')pool.push(plain(x))});key=x=>NFC(x)}
- else if(c.kind==='w'){pool=l.filter(x=>x.kind==='w').map(x=>x.it.en).concat(shuffle(wordPool().slice()).slice(0,30));key=normEn}
- else if(c.kind==='g'){pool=Object.keys(G).map(k=>G[k].t);key=normEn}
- else{pool=l.filter(x=>x.kind==='c').map(x=>x.it.b);key=x=>isHeb(x)?unify(x):normEn(x)}
+ else if(c.kind==='w'){pool=l.filter(x=>x.kind==='w').map(x=>plain(x.it.he)).concat(shuffle(wordPoolHe().slice()).slice(0,30));key=unify}
+ else if(c.kind==='g'){pool=Object.keys(G).map(k=>plain(G[k].h));key=unify}
+ else{pool=l.filter(x=>x.kind==='c').map(x=>face(x).answer);key=x=>isHeb(x)?unify(x):normEn(x)}
  const seen=new Set([key(f.answer)]),ds=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);ds.push(x);if(ds.length===3)break}
- if(ds.length<3)return null;const opts=shuffle([f.answer,...ds]);return{c,opts,ans:opts.indexOf(f.answer),he:c.kind==='v'||(c.kind==='c'&&isHeb(f.answer))}}
+ if(ds.length<3)return null;const opts=shuffle([f.answer,...ds]);return{c,opts,ans:opts.indexOf(f.answer),he:isHeb(f.answer)}}
 function buildQuiz(id){const l=cardsFor({deck:id}),q=queue(l),first=[...q.learn,...q.due],rest=shuffle(l.filter(c=>!first.includes(c))),qs=[];
  for(const c of [...first,...rest]){if(qs.length>=10)break;const o=quizQ(c,l);if(o)qs.push(o)}return{deck:id,qs:shuffle(qs),i:0,pick:null,score:0}}
 function vQuiz(){const z=st.quiz,para=z.deck===PARA,dk=para?null:deckById(z.deck);const back=`<button class="back" data-fv="${para?'para':'deck'}" data-deck="${esc(z.deck)}">← ${dk?esc(dk.name):para?'Every paradigm':'Deck'}</button>`;
@@ -615,11 +617,11 @@ async function exportDeck(dk){const l=cardsFor({deck:dk.id}),rows=l.map(c=>face(
 function vPara(){const src={deck:PARA},f=lfOf(src),l=cardsFor(src),r=readyN(queue(l));
  return `<button class="back" data-fv="home">← All decks</button>
  <div class="dkhead"><h2>Every paradigm</h2><p class="dstats">${l.length} study card${l.length===1?'':'s'} · <b>${r}</b> ready to review</p></div>
- ${howto('One example verb for every pattern (בִּנְיָן) and every root class — regular and irregular — in each form of Hebrew, with all its forms. Where the dictionary has a verb of that class that is really used in the pattern, the deck uses it; otherwise it uses the class’s model root. The verb forms chosen in Study settings apply. Tap a paradigm to see its tables.')}
+ ${howto('One example verb for every pattern (בִּנְיָן) and every root class — regular and irregular — in each form of Hebrew, with all its forms. Each card gives the English and asks for the form. Every example is a verb that is really used in that pattern; where no such verb is in the dictionary, the paradigm is left out here, but its tables are still on the Irregular roots pages. The verb forms chosen in Study settings apply. Tap a paradigm to see its tables.')}
  ${lfChips(PARA)}
  <div class="dkact"><button class="btn pri" data-study="d:${PARA}"${l.length?'':' disabled'}>Study</button><button class="btn" data-quiz="${PARA}"${l.length>=4?'':' disabled'}>Multiple choice</button></div>
  ${(f?[f]:ORDER).map(lk=>{const lang=L[lk],ps=paraList(lk);return `<section class="dsec"><h3 class="sech"><span class="ldot" data-l="${lk}"></span> ${esc(lang.name)} <small>${ps.length} paradigms</small></h3>
-  ${lang.binyanim.map((b,bi)=>{const xs=ps.filter(x=>x.bi===bi);return `<div class="pgrow"><span class="pgb"><span class="he">${esc(b.heb)}</span><small>${esc(b.name)}</small></span><div class="pgl">${xs.map(x=>`<button class="pgc" data-gopara="${lk}|${bi}|${x.wi}|${esc(x.e.r)}"><span class="pgn">${bidi(esc(x.wi<0?'Regular':x.w.name))}</span><span class="he">${esc(x.e.r)}</span>${x.e.m[b.gt]?'':'<small>model</small>'}</button>`).join('')}</div></div>`}).join('')}</section>`}).join('')}`}
+  ${lang.binyanim.map((b,bi)=>{const xs=ps.filter(x=>x.bi===bi);return `<div class="pgrow"><span class="pgb"><span class="he">${esc(b.heb)}</span><small>${esc(b.name)}</small></span><div class="pgl">${xs.map(x=>`<button class="pgc" data-gopara="${lk}|${bi}|${x.wi}|${esc(x.e.r)}"><span class="pgn">${bidi(esc(x.wi<0?'Regular':x.w.name))}</span><span class="he">${esc(x.e.r)}</span></button>`).join('')}</div></div>`}).join('')}</section>`}).join('')}`}
 function vAllV(){const src={},l=cardsFor(src),r=readyN(queue(l));
  return `<button class="back" data-fv="home">← All decks</button>
  <div class="dkhead"><h2>All verbs</h2><p class="dstats">${rootIndex().length} roots · ${l.length} study card${l.length===1?'':'s'} · <b>${r}</b> ready to review</p></div>
