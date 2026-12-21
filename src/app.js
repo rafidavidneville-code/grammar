@@ -275,7 +275,7 @@ function vParts(lang){const ps=lang.particles,i=st.psec[st.lang];
  if(i==null||i<0||!ps[i])return partsHome(lang);
  const x=ps[i],K=PKINDS.find(k=>k[0]===x.kind)||PKINDS[2],prev=ps[i-1],next=ps[i+1];
  const opts=PKINDS.map(([k,n])=>{const xs=ps.map((y,j)=>[y,j]).filter(([y])=>y.kind===k);return xs.length?`<optgroup label="${n}">${xs.map(([y,j])=>`<option value="${j}"${j===i?' selected':''}>${esc(y.title)}</option>`).join('')}</optgroup>`:''}).join('');
- const row=r=>`<div class="prow">${formBtn(r[0],{T:x.title,p:'',lbl:r[1],g:r[2],kind:'part'})}<div class="pm"><b>${bidi(esc(r[2]))}</b><span>${bidi(esc(r[1]))}</span></div></div>`;
+ const row=r=>`<div class="prow">${formBtn(r[0],{T:x.title,p:'',lbl:r[1],g:r[2],kind:'part',nx:r[3]||''})}<div class="pm"><b>${bidi(esc(r[2]))}</b><span>${bidi(esc(r[1]))}</span>${r[3]?`<span class="pnx"><i>followed by</i> ${rich(r[3])}</span>`:''}</div></div>`;
  const gs=pGroups(x),groups=gs.map(g=>`<section class="pgrp">${g.h?`<h4 class="psub">${bidi(esc(g.h))}</h4>`:''}<div class="plist">${g.rows.map(row).join('')}</div></section>`).join('');
  const tips=x.tip?[].concat(x.tip):[];
  const gram=(x.gram||[]).filter(k=>G[k]);
@@ -284,7 +284,7 @@ function vParts(lang){const ps=lang.particles,i=st.psec[st.lang];
  <div class="phead"><h2>${bidi(esc(x.title))}</h2><span class="psym he">${fmt(x.sym)}</span></div>
  <p class="psum">${bidi(esc(x.sum))}</p>
  ${gram.length?`<div class="pterms"><span>Grammar terms</span>${gram.map(k=>`<button class="term chip" data-term="${k}">${esc(G[k].t)}</button>`).join('')}</div>`:''}
- <div class="pinfo"><section><h3>What it is</h3><p>${rich(x.what)}</p></section>${x.spot?`<section class="pspot"><h3>How to spot it</h3><p>${rich(x.spot)}</p></section>`:''}${tips.length?`<section class="ptip"><h3>Good to know</h3>${tips.length>1?`<ul>${tips.map(t=>`<li>${rich(t)}</li>`).join('')}</ul>`:`<p>${rich(tips[0])}</p>`}</section>`:''}</div>
+ <div class="pinfo"><section><h3>What it is</h3><p>${rich(x.what)}</p></section>${x.spot?`<section class="pspot"><h3>How to spot it</h3><p>${rich(x.spot)}</p></section>`:''}${x.next?(nx=>`<section class="pnext"><h3>What comes after it</h3>${nx.length>1?`<ul>${nx.map(t=>`<li>${rich(t)}</li>`).join('')}</ul>`:`<p>${rich(nx[0])}</p>`}</section>`)([].concat(x.next)):''}${tips.length?`<section class="ptip"><h3>Good to know</h3>${tips.length>1?`<ul>${tips.map(t=>`<li>${rich(t)}</li>`).join('')}</ul>`:`<p>${rich(tips[0])}</p>`}</section>`:''}</div>
  ${x.ex?`<figure class="pex"><figcaption class="pexh">In a real sentence</figcaption><blockquote class="he" lang="he">${hlEx(x.ex[0])}</blockquote><p class="pext">${bidi(esc(x.ex[1]))} <cite>${bidi(esc(x.ex[2]))}</cite></p></figure>`:''}
  <h3 class="sech">All the forms <small>tap a form to see how it is built</small></h3><div class="pgrps">${groups}</div>
  <div class="pnav">${prev?`<button class="btn" data-psec="${i-1}">← ${bidi(esc(prev.title))}</button>`:'<span></span>'}${next?`<button class="btn" data-psec="${i+1}">${bidi(esc(next.title))} →</button>`:''}</div>`}
@@ -849,7 +849,7 @@ function showForm(o){const{pre,st:s2,suf}=parts(o.s);const full=plain(o.s);
  openPanel(`<div class="big he">${esc(st.nik?full:strip(full))}</div>
  <div class="row">${sp?`<button class="btn" data-say="${esc(full)}">▶ Hear it</button>`:''}<button class="btn" data-copy="${esc(full)}">Copy</button>${o.cid&&o.tk&&o.p&&VID.test(`${o.cid.lk}|${o.cid.r}|${o.cid.bk}|${o.tk}|${o.p}`)?addItemBtn({t:'f',id:`${o.cid.lk}|${o.cid.r}|${o.cid.bk}|${o.tk}|${o.p}`}):''}</div>
  ${(pre||suf)?`<div class="bd">${bd.join('')}</div>`:''}
- <dl>${o.bin?`<dt>Pattern</dt><dd>${bidi(esc(o.bin))}</dd>`:''}${o.T?`<dt>${o.kind==='part'?'Topic':'Form'}</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.reg?`<dt>Regular pattern</dt><dd>would give <span class="he regf">${esc(plain(o.reg))}</span> — this form breaks the pattern</dd>`:''}${o.lbl?`<dt>${o.kind==='part'?'Grammar':'What'}</dt><dd>${bidi(esc(o.lbl))}</dd>`:''}${o.g?`<dt>English</dt><dd>${bidi(esc(o.g))}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
+ <dl>${o.bin?`<dt>Pattern</dt><dd>${bidi(esc(o.bin))}</dd>`:''}${o.T?`<dt>${o.kind==='part'?'Topic':'Form'}</dt><dd>${esc(o.T)}</dd>`:''}${o.p&&PLONG[o.p]?`<dt>Person</dt><dd>${esc(PLONG[o.p])}</dd>`:''}${o.reg?`<dt>Regular pattern</dt><dd>would give <span class="he regf">${esc(plain(o.reg))}</span> — this form breaks the pattern</dd>`:''}${o.lbl?`<dt>${o.kind==='part'?'Grammar':'What'}</dt><dd>${bidi(esc(o.lbl))}</dd>`:''}${o.g?`<dt>English</dt><dd>${bidi(esc(o.g))}</dd>`:''}${o.nx?`<dt>Followed by</dt><dd>${rich(o.nx)}</dd>`:''}<dt>Without vowels</dt><dd class="he" style="font-size:22px">${esc(strip(full))}</dd></dl>
  ${notes.length?`<h3 style="margin:14px 0 4px;font-size:16px">How it’s built</h3><ul style="margin:0;padding-inline-start:20px;font-size:15px">${notes.map(n=>`<li>${bidi(esc(n))}</li>`).join('')}</ul>`:''}
  ${sp?'':''}`)}
 let lastFocus=null;
