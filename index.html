@@ -422,6 +422,9 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 .dtile[hidden]{display:none}
 .deckcall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border:1px solid var(--acc);border-radius:14px;padding:12px 16px;margin:12px 0;background:var(--soft)}
 .deckcall>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.deckcall span{color:var(--mute);font-size:14px}
+.backbar{margin:0 0 12px}
+.backto{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--acc);background:var(--soft);color:var(--acc);border-radius:999px;padding:7px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;max-width:100%;text-align:start}
+.backto:hover{background:var(--bg)}.backto .he{font-size:17px}
 .deckbox{border:1px solid var(--acc);border-radius:16px;padding:14px 16px;margin:12px 0 16px;background:var(--soft)}
 .deckbox .dbh{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
 .deckbox .dbi{flex:none;width:34px;height:26px;margin-top:4px;border:2px solid var(--acc);border-radius:6px;box-shadow:4px -4px 0 -2px var(--soft),4px -4px 0 0 var(--acc)}
@@ -3249,14 +3252,37 @@ function showTerm(k,only){const t=G[k];if(!t)return;
  $('#mbody').innerHTML=termDetail(k,only);m.hidden=false;document.body.style.overflow='hidden';$('#mbody').scrollTop=0;$('.mbox').scrollTop=0;$('#mx').focus()}
 
 /* ---------- main render ---------- */
-function render(){REG=[];const isT=st.lang==='terms',isV=st.lang==='verbs',isD=isT||isV,isC=st.lang==='cards';
+/* going back after a link jumps to another part of the site: the page you came from is remembered
+   and a “Back to …” button returns to it (same tab, same choices, same scroll position) */
+const NAVK=['lang','view','fv','openDeck','vr','vf','dtab','rbin','weak','wbin','wsub','wex','bin','vsub','exr','psec','q','vq','rf','deckq','quiz','root'];
+const BACK=[];let PEND=null;
+const navSnap=()=>{const o={};for(const k of NAVK)if(st[k]!==undefined)o[k]=JSON.parse(JSON.stringify(st[k]));return o};
+const navKey=()=>JSON.stringify([st.lang,st.lang in L?st.view:'',st.lang==='cards'?st.fv:'',st.lang==='cards'?st.openDeck:'',st.lang==='verbs'?st.vr:'',st.dtab]);
+function hereLabel(){const l=st.lang;
+ if(L[l]){const lang=L[l],v=st.view;
+  if(v==='verbs'){const b=lang.binyanim[st.bin[l]||0];return 'Verb patterns · '+b.heb}
+  if(v==='weak'){const w=lang.weak[st.weak[l]||0],b=lang.binyanim[(st.wbin||{})[l]||0];return w.name+' · '+b.heb}
+  if(v==='parts'){const x=lang.particles[st.psec[l]];return x?x.title:'Prefixes & particles'}
+  return lang.name+' overview'}
+ if(l==='verbs')return st.vr?'the root '+st.vr:'the verb dictionary';
+ if(l==='terms')return 'Grammar terms';
+ if(l==='cards'){const fv=st.fv;if(fv==='study')return 'studying';if(fv==='quiz')return 'multiple choice';
+  if(fv==='deck'){const dk=deckById(st.openDeck);return dk?dk.name:'the deck'}if(fv==='para'||fv==='type'){const a=autoInfo(st.openDeck);return a?a.name:'the deck'}if(fv==='allv')return 'All verbs';return 'Flashcards'}
+ return 'the previous page'}
+function navTrack(t,d){
+ if(t.closest('header.top,#views')){BACK.length=0;PEND=null;return}
+ if(d.goback)return;
+ const jump=d.openroot||d.gopara||d.godeck||d.studydeck||d.goverbs||d.goterm||d.practise||d.thenlang||(d.study&&st.lang!=='cards')||d.lang;
+ PEND=jump?{st:navSnap(),y:scrollY,label:hereLabel(),key:navKey()}:null}
+const backBar=()=>{const b=BACK[BACK.length-1];return b?`<div class="backbar"><button class="backto" data-goback="1"><span aria-hidden="true">←</span> Back to ${bidi(esc(b.label))}</button></div>`:''};
+function render(){REG=[];if(PEND){if(navKey()!==PEND.key){BACK.push(PEND);if(BACK.length>20)BACK.shift()}PEND=null}const isT=st.lang==='terms',isV=st.lang==='verbs',isD=isT||isV,isC=st.lang==='cards';
  let bl=st.lang;if(isV&&st.vr){const x=rootIndex().find(y=>y.r===st.vr);if(x)bl=curForm(x)}document.body.dataset.lang=bl;document.body.dataset.page=isD?'dict':isC?'cards':'lang';if(isT||(isV&&!st.vr)||(isC&&st.fv!=='study'))document.body.dataset.wide='';else delete document.body.dataset.wide;
  $('#langs').innerHTML=ORDER.map(k=>`<button class="lang" aria-pressed="${st.lang===k}" data-lang="${k}" title="${esc(L[k].name)} · ${esc(L[k].heb)}"><span class="dot"></span>${esc(SHORT[k])}</button>`).join('');
  $('#dictb').setAttribute('aria-pressed',isD);$('#cardsb').setAttribute('aria-pressed',isC);$('#disp').hidden=isT;if(isT)$('#disp').open=false;
- if(isD||isC){$('#views').innerHTML=isD?`<span class="vlang">Dictionary</span><button role="tab" aria-selected="${isV}" data-lang="verbs"><span class="lf">Verbs</span><span class="ls">Verbs</span></button><button role="tab" aria-selected="${isT}" data-lang="terms"><span class="lf">Grammar terms</span><span class="ls">Grammar terms</span></button>`:'';$('#main').innerHTML=isT?vTerms():isV?vVerbDict():vCards();updateAcct();$('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl;return}
+ if(isD||isC){$('#views').innerHTML=isD?`<span class="vlang">Dictionary</span><button role="tab" aria-selected="${isV}" data-lang="verbs"><span class="lf">Verbs</span><span class="ls">Verbs</span></button><button role="tab" aria-selected="${isT}" data-lang="terms"><span class="lf">Grammar terms</span><span class="ls">Grammar terms</span></button>`:'';$('#main').innerHTML=backBar()+(isT?vTerms():isV?vVerbDict():vCards());updateAcct();$('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl;return}
  const lang=L[st.lang];
  $('#views').innerHTML=`<span class="vlang he">${esc(lang.heb)}</span>`+VIEWS.map(([k,n,sh])=>`<button role="tab" aria-selected="${st.view===k}" data-view="${k}"><span class="lf">${esc(n)}</span><span class="ls">${esc(sh)}</span></button>`).join('');
- $('#main').innerHTML=({about:vAbout,verbs:vVerbs,weak:vWeak,parts:vParts}[st.view]||vVerbs)(lang);
+ $('#main').innerHTML=backBar()+({about:vAbout,verbs:vVerbs,weak:vWeak,parts:vParts}[st.view]||vVerbs)(lang);
  $('#tNik').checked=st.nik;$('#tAff').checked=st.aff;$('#tGl').checked=st.gl}
 const TOP=['terms','verbs','cards'];
 function setHash(){const h=TOP.includes(st.lang)?st.lang:st.lang+'-'+st.view;try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){}}
@@ -3302,7 +3328,8 @@ function refreshAdd(t){const small=t.classList.contains('addb'),q=t.dataset.qadd
  let h='';if(q)h=addRootBtn(q,small,(t.dataset.lks||'').split(',').filter(l=>L[l]));else{try{const it=cleanItem(JSON.parse(ai));if(it)h=addItemBtn(it,small)}catch(e){}}
  if(h){const w=document.createElement('div');w.innerHTML=h;const nb=w.firstChild;t.replaceWith(nb);nb.focus({preventScroll:true})}render()}
 document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.open&&!e.target.closest('#disp'))dp.open=false;if(ac.open&&!e.target.closest('#acct'))ac.open=false;document.querySelectorAll('details.deckadd[open]').forEach(x=>{if(!x.contains(e.target))x.open=false});if(e.target.classList.contains('mbg')){closeModal();return}const t=e.target.closest('button');if(!t)return;
- if(t.id==='mx'){closeModal();return}const d=t.dataset;
+ if(t.id==='mx'){closeModal();return}const d=t.dataset;navTrack(t,d);
+ if(d.goback){const b=BACK.pop();if(b){Object.assign(st,b.st);resetPanel();closeModal();render();setHash();scrollTo(0,b.y||0)}return}
  if(d.lang){st.resetAsk=false;let l=d.lang;if(l==='cards'&&(st.lang==='cards'||!st.fv))st.fv='home';if(l==='dict'){if(st.lang==='verbs')st.vr=null;l=st.lang==='verbs'||st.lang==='terms'?st.lang:st.dtab||'verbs'}if(l==='verbs'||l==='terms')st.dtab=l;st.lang=l;resetPanel();render();setHash();return}
  if(d.view){resetPanel();if(d.view==='parts'&&st.view==='parts')st.psec[st.lang]=-1;st.view=d.view;render();setHash();return}
  if(d.bin){resetPanel();st.bin[st.lang]=+d.bin;render();return}
