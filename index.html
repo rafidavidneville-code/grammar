@@ -422,6 +422,14 @@ body[data-lang=verbs]{--acc:light-dark(#1d5fc2,#7fb2ff)}
 .dtile[hidden]{display:none}
 .deckcall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border:1px solid var(--acc);border-radius:14px;padding:12px 16px;margin:12px 0;background:var(--soft)}
 .deckcall>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.deckcall span{color:var(--mute);font-size:14px}
+.deckbox{border:1px solid var(--acc);border-radius:16px;padding:14px 16px;margin:12px 0 16px;background:var(--soft)}
+.deckbox .dbh{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.deckbox .dbi{flex:none;width:34px;height:26px;margin-top:4px;border:2px solid var(--acc);border-radius:6px;box-shadow:4px -4px 0 -2px var(--soft),4px -4px 0 0 var(--acc)}
+.deckbox .dbh>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.deckbox .dbk{margin:0;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--acc)}
+.deckbox b{font-size:18px}.deckbox b small{font-weight:400;color:var(--mute);font-size:14px;margin-inline-start:4px}
+.deckbox span{color:var(--mute);font-size:14px}.deckbox .btn .he{color:inherit;font-size:17px}
+.deckbox .dbm{margin:10px 0 0;font-size:14px;color:var(--mute)}
 .deckline{font-size:14px;color:var(--mute);margin:6px 0 10px}
 .bfilt .lfb .he{font-size:16px}.bfnote{font-size:13px;margin:-6px 0 10px}
 .dkhead h2 small{font-size:15px;color:var(--mute);font-weight:400}
@@ -2451,9 +2459,9 @@ function detectWeak(r,lang){const w=[];if(r.length<3)return['Enter three root le
  return w}
 
 /* ---------- views ---------- */
-function vAbout(lang){const lk=LKOF(lang),pid=PARAP+lk,pn=cardsFor({deck:pid}).length;
+function vAbout(lang){const lk=LKOF(lang),pid=PARAP+lk;
  return `<section class="blk"><div class="head"><div><h2>${esc(lang.name)}</h2></div><div class="he big">${esc(lang.heb)}</div></div>${bidi(lang.intro)}
- <div class="deckcall"><div><b>${esc(paraName(pid))}</b><span>A flashcard deck with one example verb for every pattern and every verb type in ${esc(lang.name)} · ${pn} cards</span></div><div class="dtb"><button class="btn pri" data-study="d:${pid}">Study</button><button class="btn" data-godeck="${pid}">Open the deck</button></div></div>
+ ${deckBox(pid,{title:esc(paraName(pid)),desc:`One example verb for every pattern and every verb type in ${esc(lang.name)}`})}
  <div class="facts">${lang.facts.map(f=>`<div><b>${esc(f[0])}</b>${bidi(f[1])}</div>`).join('')}</div>
  <h3 style="margin:10px 0">The verb patterns (בִּנְיָנִים) at a glance</h3>${howto('Every verb is a root placed into one of these patterns. Each pattern adds its own kind of meaning. Tap a name to open its full chart.')}
  <div class="scroll"><table class="dtab stack"><thead><tr><th>Pattern</th><th>Code</th><th>Type</th><th>Basic meaning</th><th>Example (${esc(lang.persons[lang.tenses[0].k].split(' ').includes('3ms')?'3rd m. sg., ':'')}${esc(lang.tenses[0].n)})</th></tr></thead><tbody>
@@ -2533,7 +2541,7 @@ function vVerbs(lang){
  const head=`<div class="chips" role="tablist">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-bin="${i}"><span class="he">${esc(x.heb)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
  <div class="head"><div><h2>${esc(b.name)}</h2><p class="kicker">${bidi(esc(b.short))} · ${codeBadge(b.code)} · ${term(b.gt||'binyan','About this pattern')}</p></div><div class="he big">${esc(b.heb)}</div></div>
  ${subSeg('vsub',[['tables','Tables'],['about','How it works']],sub)}
- <p class="deckline">Flashcards: <button class="linkbtn" data-godeck="${typeId(st.lang,-1)}">regular verbs in every pattern</button> · <button class="linkbtn" data-godeck="${PARAP+st.lang}">every paradigm in ${esc(lang.name)}</button></p>`;
+ ${deckBox(typeId(st.lang,-1),{title:`Regular verbs <small>${esc(lang.name)}</small>`,desc:'Every pattern, all the forms of one regular verb',bin:b,more:`<p class="dbm">For every verb type at once: <button class="linkbtn" data-godeck="${PARAP+st.lang}">${esc(paraName(PARAP+st.lang))} →</button></p>`})}`;
  if(sub==='about')return howto('How this pattern is built and what it means. Switch to “Tables” to see every form.')+head+codeLine(b.code)+infoBlocks([['What it does',b.meaning],['How to recognise it',b.spot,'spot']])+notesCards(b.notes);
  const P=patRoots(st.lang,lang,b),all=[...P.reg,...P.irr,...P.pp],defR=strip(b.root);
  const pick=all.find(x=>x.e.r===st.exr[key])||all.find(x=>x.e.r===defR)||P.reg[0]||all[0];
@@ -2560,9 +2568,9 @@ function vWeak(lang){const lk=st.lang;
  const irrIn=lang.binyanim.map((x,i)=>{if(i===0)return true;const f=weakForms(lang,x,cls,mroot);if(!f)return null;const r=strongForms(lang,x,mroot);return Object.keys(f).some(k=>f[k]&&r[k]&&NFC(f[k])!==NFC(r[k]))});
  const top=howto('A <b>weak root</b> has a letter that drops out, merges or turns into a vowel, so some of its forms break the regular pattern. Pick a class, then a pattern (בִּנְיָן): you get every form of a root of that class in that pattern, with the forms that break the regular pattern highlighted.')+
  `<div class="chips" role="tablist" aria-label="Root class">${lang.weak.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===wi}" data-weak="${i}"><span class="he">${esc(x.heb)}</span><small>${bidi(esc(x.name))}</small></button>`).join('')}</div>
- <div class="deckcall"><div><b>Flashcards for this verb type</b><span>${bidi(esc(w.name))} in every pattern, one example verb each</span></div><div class="dtb"><button class="btn pri" data-study="d:${typeId(lk,wi)}">Study</button><button class="btn" data-godeck="${typeId(lk,wi)}">Open the deck</button></div></div>
  <div class="head"><div><h2>${bidi(esc(w.name))}</h2><p class="kicker">model root <span class="he" style="font-size:20px;color:var(--ink)">${esc(w.root)}</span> · ${term(w.gt||'weak','About this class')}</p></div><div class="he big">${esc(w.heb)}</div></div>
  <p class="wbl">Pattern</p><div class="chips wbins" role="tablist" aria-label="Pattern">${lang.binyanim.map((x,i)=>`<button class="chip" role="tab" aria-selected="${i===bi}" data-wbin="${i}"><span class="he">${esc(x.heb)}</span><small>${irrIn[i]===null?'not used':i===0?esc(x.name):irrIn[i]?'changes':'regular'}</small></button>`).join('')}</div>
+ ${deckBox(typeId(lk,wi),{title:`${bidi(esc(w.name))} <small>${esc(lang.name)}</small>`,desc:'Every pattern of this verb type, all the forms of one example verb',bin:b})}
  ${subSeg('wsub',[['table','Tables'],['diff','What’s different'],['notes','Notes']],sub)}`;
  if(sub==='notes')return top+infoBlocks([['What’s irregular',w.desc],['How to recognise it',w.spot,'spot']])+notesCards(w.notes);
  if(!pick)return top+`<div class="card nof"><h3>${esc(b.heb)} · ${esc(b.name)}</h3><p class="use">${bidi(esc(`Roots of this class are not used in ${b.heb}.`))}</p></div>`;
@@ -2654,6 +2662,7 @@ function rootPage(lang,e,lk,x){const keys=Object.keys(e.m).filter(k=>lang.binyan
  <div class="fsw"><span class="fswl">${nForms>1?'Show this root in':'Found only in'}</span>${nForms>1?`<div class="seg" role="tablist" aria-label="Form of Hebrew">${forms.map(l=>`<button role="tab" aria-selected="${l===lk}" data-vf="${l}"><span class="ldot" data-l="${l}"></span> ${esc(SHORT[l])}</button>`).join('')}</div>`:`<span class="fsone"><span class="ldot" data-l="${lk}"></span> ${esc(L[lk].name)}</span>`}</div>
  <div class="rhead"><div><span class="he rbig">${esc(e.r)}</span><p class="kicker">${e.like?`Irregular · ${bidi(esc(w?w.name:''))} · conjugates like <span class="he">${esc(strip(e.like))}</span> · ${term(w&&w.gt||'weak','About this class')}`:`Regular root · ${term('strong','What “regular” means')}`}</p></div>
  <div class="ract"><button class="btn" data-practise="one">Practise this root</button>${nForms>1?`<button class="btn" data-practise="all">Practise it in all ${nForms} forms</button>`:''}</div>${rootAddRow(e.r)}</div>
+ ${(()=>{const wi=e.like?lang.weak.indexOf(w):-1;return deckBox(typeId(lk,wi<0&&e.like?-1:wi),{title:`${e.like?bidi(esc(w.name)):'Regular verbs'} <small>${esc(lang.name)}</small>`,desc:`<span class="he">${esc(e.r)}</span> is ${e.like?'of this verb type':'a regular verb'}: practise the type in every pattern`,bin:b})})()}
  <div class="rcols"><div><h3 class="sech">Meanings</h3><ul class="mlist">${keys.map(k=>{const bb=lang.binyanim.find(x=>x.gt===k);return `<li><button class="mbtn" data-rbin="${k}"${k===bk?' aria-current="true"':''}><span class="he">${esc(bb.heb)}</span> ${codeBadge(bb.code)}</button> ${esc(e.m[k])}</li>`}).join('')}</ul></div>
  <div><h3 class="sech">Words from this root</h3><div class="wlist">${(e.w||[]).map(w=>`<div class="wi"><span class="he">${esc(w[0])}</span><span>${bidi(esc(w[1]))}</span>${addItemBtn({t:'w',lk,r:e.r,he:w[0],en:w[1]},true)}</div>`).join('')||'<p class="use">None listed yet.</p>'}</div>${otherWords(x,lk)}</div></div>
  <h3 class="sech">Conjugation in <span class="he">${esc(b.heb)}</span> — “${esc(e.m[bk])}”</h3>
@@ -2802,6 +2811,12 @@ function listCards(lk,list){const S=srs.set,lang=L[lk],out=[],seen=new Set();
   for(const T of lang.tenses){const fs=x.f[T.k];if(!fs||!S.tk.includes(TCAT[T.k]))continue;const ps=lang.persons[T.k].split(' '),xs=fs.split(' ');
    ps.forEach((p,i)=>{if(xs[i]&&xs[i]!=='-'){const c=verbCard(lk,x.e,x.b.gt,T,p,xs[i]);if(!seen.has(c.id)){seen.add(c.id);out.push(c)}}})}}
  return out.sort((a,b)=>fnv(a.id)-fnv(b.id))}
+/* the flashcard box on the verb pages: one clear way into a ready-made deck */
+const AUTON=new Map();const autoN=id=>{const k=id+JSON.stringify([srs.set.tk,srs.set.scope]);if(!AUTON.has(k))AUTON.set(k,autoCards(id));return AUTON.get(k)};
+function deckBox(id,o){const a=autoInfo(id);if(!a)return'';const l=autoN(id),r=readyN(queue(l)),b=o.bin,fam=b&&FAM[b.gt];
+ const n=a.kind==='type'?typeList(a.lk,a.wi):null,has=!fam||!n||n.some(x=>FAM[x.b.gt]===fam);
+ return `<section class="deckbox" aria-label="Flashcards"><div class="dbh"><span class="dbi" aria-hidden="true"></span><div><p class="dbk">Flashcards</p><b>${o.title}</b><span>${o.desc} · ${l.length} cards · ${r} ready</span></div></div>
+ <div class="dtb"><button class="btn pri" data-studydeck="${id}|"${l.length?'':' disabled'}>${fam?'Study all patterns':'Study'}</button>${fam&&has?`<button class="btn" data-studydeck="${id}|${fam}">Study only <span class="he">${esc(b.heb)}</span></button>`:''}<button class="btn" data-godeck="${id}">Open the deck</button></div>${o.more||''}</section>`}
 function autoCards(id){const a=autoInfo(id);return a.kind==='para'?listCards(a.lk,paraList(a.lk)):listCards(a.lk,typeList(a.lk,a.wi))}
 /* pattern filter: families of patterns that match across the forms of Hebrew */
 const FAM={qal:'G',peal:'G',nifal:'N',itpeel:'Gt',piel:'D',pael:'D',pual:'Dp',hitpael:'Dt',nitpael:'Dt',itpaal:'Dt',hifil:'H',afel:'H',hofal:'Hp',ittafal:'Hp'};
@@ -3259,6 +3274,7 @@ function cardClick(t,d){const S=srs.set,val=id=>{const i=$('#'+id);return i?i.va
  if(d.bf!==undefined){const i=d.bf.lastIndexOf('|'),k=d.bf.slice(0,i),f=d.bf.slice(i+1);if(!S.bf||typeof S.bf!=='object')S.bf={};let a=Array.isArray(S.bf[k])?S.bf[k].slice():[];
   if(!f)a=[];else a=a.includes(f)?a.filter(x=>x!==f):[...a,f];if(a.length)S.bf[k]=a;else delete S.bf[k];saveSet();CC.clear();cur=null;render();return true}
  if(d.rf!==undefined){const[k,v]=d.rf.split('|');(st.rf||(st.rf={lk:'',ty:''}))[k]=v;const el=$('#readyd');if(el)el.innerHTML=readyTiles();else render();return true}
+ if(d.studydeck){const i=d.studydeck.lastIndexOf('|'),id=d.studydeck.slice(0,i),f=d.studydeck.slice(i+1);if(isAuto(id)){if(!S.bf||typeof S.bf!=='object')S.bf={};if(FAMS.includes(f))S.bf[id]=[f];else delete S.bf[id];S.deck=id;S.root='';saveSet();CC.clear();cur=null;go('study');focusAns();return true}}
  if(d.godeck){const a=autoInfo(d.godeck);if(a){go(a.fv,a.id);return true}}
  if(d.gopara){const[lk,bi,wi,r]=d.gopara.split('|');resetPanel();st.lang=lk;if(+wi<0){st.view='verbs';st.bin[lk]=+bi;st.vsub='tables';st.exr[lk+(+bi)]=r}else{st.view='weak';st.weak[lk]=+wi;(st.wbin||(st.wbin={}))[lk]=+bi;st.wsub='table';(st.wex||(st.wex={}))[lk+(+wi)+'|'+(+bi)]=r}render();setHash();scrollTo(0,0);return true}
  if(d.study){if(d.study==='all'){S.deck='';S.root=''}else{S.deck=d.study.slice(2);S.root=''}saveSet();cur=null;go('study');focusAns();return true}
