@@ -259,38 +259,74 @@ function vWeak(lang){const lk=st.lang;
  if(sub==='diff')return top+box+diffList(lang,f,cmp,gl,meta);
  return top+box+note+(nDiff?irrKey():'')+tenseCards(lang,f,meta,gl,{cmp})}
 
-const PKINDS=[['prefix','Prefixes','joined to the front of a word'],['ending','Endings','joined to the end of a word'],['word','Small words','words that stand on their own']];
+/* prefixes and particles: a search box, two rows of letter keys and one list of topics. Everything that
+   can be pressed looks like a button or ends in ›; everything else is plain text. */
 const hlEx=x=>esc(st.nik?x:strip(x)).replace(/\[([^\]]+)\]/g,'<mark>$1</mark>');
-/* text with {key|label} links to the grammar dictionary */
-const rich=t=>bidi(esc(t).replace(/\{(\w+)\|([^}]+)\}/g,(m,k,l)=>G[k]?term(k,l):l));
-const gramName=k=>G[k]?G[k].t:k;
-function peelBox(lang){const ps=lang.peel||[];if(!ps.length)return'';const i=(st.peel||0)%ps.length,[w,pcs,en]=ps[i];
- return `<section class="peel"><div class="peelh"><h3>Taking a word apart</h3>${ps.length>1?`<button class="linkbtn" data-peel="${(i+1)%ps.length}">Another word →</button>`:''}</div>
- <p class="use">One Hebrew word can hold “and”, “the”, “in” and “my” as well as the main word. Remove the pieces one at a time and the main word is left.</p>
- <div class="peelw he">${fmt(w)}</div><div class="peelp">${pcs.map(([h,m])=>`<span class="pp"><span class="he">${esc(st.nik?h:strip(h))}</span><small>${bidi(esc(m))}</small></span>`).join('<span class="ppx" aria-hidden="true">+</span>')}</div><p class="peele">= “${esc(en)}”</p></section>`}
-function partsHome(lang){const ps=lang.particles;
- return howto('The small pieces that join onto words, and the short words that link them. Start with the prefixes: almost every line of text has some. Each topic explains one piece in plain English, shows it in a real sentence and lists every form. Tap a dotted-underlined term for its meaning.')+peelBox(lang)+
- PKINDS.map(([k,n,d])=>{const xs=ps.map((x,j)=>[x,j]).filter(([x])=>x.kind===k);return xs.length?`<h3 class="sech pkh">${n} <small>${d}</small></h3><div class="pgrid">${xs.map(([x,j])=>`<button class="pcard" data-psec="${j}"><span class="psym he">${fmt(x.sym)}</span><span class="pct">${bidi(esc(x.title))}</span><span class="pcs">${bidi(esc(x.sum))}</span>${x.gram&&x.gram[0]?`<span class="pgt">${esc(gramName(x.gram[0]))}</span>`:''}</button>`).join('')}</div>`:''}).join('')}
+const unlink=t=>String(t).replace(/\{(\w+)\|([^}]+)\}/g,'$2');
+const rich=t=>bidi(esc(unlink(t)));
+const FINAL={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const bare=x=>strip(String(x)).replace(/[+|־\s…]/g,'').replace(/[ךםןףץ]/g,c=>FINAL[c]);
+const sayBtn=f=>'speechSynthesis' in window?`<button class="psay" data-say="${esc(plain(f))}" aria-label="Hear ${esc(strip(plain(f)))}"><span aria-hidden="true">▶</span></button>`:'';
+const pRow=(r,hit)=>`<div class="pr${hit?' hit':''}"><div class="prh he">${fmt(r[0])}</div><div class="prm"><b>${bidi(esc(r[2]))}</b><span>${bidi(esc(r[1]))}</span>${r[3]?`<span class="pnx">Followed by ${rich(r[3])}</span>`:''}</div>${sayBtn(r[0])}</div>`;
+const catName=c=>(PCATS.find(k=>k[0]===c)||[c,c])[1];
 function pGroups(x){const gs=[];let cur=null;
  for(const r of x.rows){if(r[0]==='§'){cur={h:r[1],rows:[]};gs.push(cur);continue}if(!cur){cur={h:'',rows:[]};gs.push(cur)}cur.rows.push(r)}
  return gs}
+function peelBox(lang){const ps=lang.peel||[];if(!ps.length)return'';const i=(st.peel||0)%ps.length,[w,pcs,en]=ps[i];
+ return `<section class="peel"><h3>Example: one word taken apart</h3>
+ <div class="peelw he">${fmt(w)}</div><div class="peelp">${pcs.map(([h,m])=>`<span class="pp"><span class="he">${esc(st.nik?h:strip(h))}</span><small>${bidi(esc(m))}</small></span>`).join('<span class="ppx" aria-hidden="true">+</span>')}</div><p class="peele">= “${esc(en)}”</p>${ps.length>1?`<div class="peelh"><button class="btn" data-peel="${(i+1)%ps.length}">Show another word</button></div>`:''}</section>`}
+const topicIdx=(lang,id)=>lang.particles.findIndex(x=>x.id===id);
+function pKeys(lang,side,label){const list=((window.PINDEX||{})[LKOF(lang)]||{})[side]||[],open=(st.pkey||{})[st.lang]||'';
+ const sel=list.find(k=>side+':'+k[0]===open);
+ return `<h3 class="pkh">${label}</h3><div class="pkeys" dir="rtl">${list.map(k=>`<button class="pkey he" data-pkey="${side}:${esc(k[0])}" aria-expanded="${side+':'+k[0]===open}">${esc(k[0].split(' / ')[0].replace(/־(?=[\u0591-\u05C7])/,'◌'))}</button>`).join('')}</div>
+ ${sel?`<div class="pans"><p class="pansh"><span class="he">${esc(sel[0])}</span> can mean:</p>${sel[1].map(([m,ex,id])=>{const j=topicIdx(lang,id);return j<0?'':`<button class="pgo" data-psec="${j}" data-prow="${esc(ex)}"><span class="pgt"><b>${bidi(esc(m))}</b><small>${bidi(esc(lang.particles[j].title))}</small></span><span class="pgx he">${fmt(ex)}</span><span class="chev" aria-hidden="true">›</span></button>`}).join('')}</div>`:''}`}
+/* search every row of every topic, by Hebrew letters (vowels ignored) or by English */
+function pFind(lang,q){const he=/[א-ת]/.test(q),n=he?bare(q):q.toLowerCase().trim();if(!n)return'';
+ const hits=[],tops=[];
+ lang.particles.forEach((x,j)=>{const title=unlink(x.title);
+  if(he?bare(title).includes(n)||bare(x.sym)===n:(title+' '+unlink(x.sum)).toLowerCase().includes(n))tops.push(j);
+  let h='';for(const r of x.rows){if(r[0]==='§'){h=r[1];continue}
+   let score=0;
+   if(he){const f=bare(r[0]);score=f===n?4:f.startsWith(n)?3:f.endsWith(n)?2:(n.length>1&&f.includes(n))?1:0}
+   else{const en=r[2].toLowerCase(),re=new RegExp('(^|[^a-z])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));score=en===n?4:re.test(en)?3:re.test((r[1]+' '+h).toLowerCase())?1:0}
+   if(score)hits.push({score,j,r,title})}});
+ hits.sort((a,b)=>b.score-a.score||a.j-b.j);
+ const seen=new Set(),list=hits.filter(x=>{const k=x.r[0]+'|'+x.r[2];if(seen.has(k))return false;seen.add(k);return true}),shown=list.slice(0,40);
+ if(!list.length&&!tops.length)return `<p class="use">Nothing matches “${esc(q)}” in ${esc(lang.name)}. Try one letter, or one English word such as “of” or “because”.</p>`;
+ return `${tops.length?`<h3 class="pkh">Topics</h3><div class="ptiles">${tops.slice(0,8).map(j=>pTile(lang,j)).join('')}</div>`:''}
+ ${list.length?`<h3 class="pkh">Words and forms <small>${list.length}${list.length>40?', first 40 shown':''}</small></h3>${[...new Set(shown.map(x=>x.j))].map(j=>{const g=shown.filter(x=>x.j===j);return `<section class="pfound"><button class="pfrom" data-psec="${j}" data-prow="${esc(g[0].r[0])}"><span>${bidi(esc(g[0].title))}</span><span class="chev" aria-hidden="true">›</span></button><div class="plist">${g.map(x=>pRow(x.r)).join('')}</div></section>`}).join('')}`:''}`}
+function pTile(lang,j){const x=lang.particles[j];
+ return `<button class="ptile" data-psec="${j}"><span class="ptx"><b>${rich(x.title)}</b><small>${rich(x.sum)}</small></span><span class="pts he">${fmt(x.sym)}</span><span class="chev" aria-hidden="true">›</span></button>`}
+function partsHome(lang){const q=(st.pq||{})[st.lang]||'',ps=lang.particles;
+ return `<div class="pfind"><label for="pq">Look up a prefix, ending or small word</label><input id="pq" type="search" autocomplete="off" placeholder="Type Hebrew letters or English" value="${esc(q)}"></div>
+ <div id="pres">${q?pFind(lang,q):''}</div>
+ <div id="pbrowse"${q?' hidden':''}>
+ ${pKeys(lang,'front','What is the letter at the front?')}
+ ${pKeys(lang,'end','What is the ending?')}
+ ${PCATS.map(([c,n,d])=>{const xs=ps.map((x,j)=>[x,j]).filter(([x])=>x.cat===c);return xs.length?`<h3 class="pkh">${esc(n)}${d?` <small>${esc(d)}</small>`:''}</h3><div class="ptiles">${xs.map(([x,j])=>pTile(lang,j)).join('')}</div>`:''}).join('')}
+ ${peelBox(lang)}</div>`}
 function vParts(lang){const ps=lang.particles,i=st.psec[st.lang];
  if(i==null||i<0||!ps[i])return partsHome(lang);
- const x=ps[i],K=PKINDS.find(k=>k[0]===x.kind)||PKINDS[2],prev=ps[i-1],next=ps[i+1];
- const opts=PKINDS.map(([k,n])=>{const xs=ps.map((y,j)=>[y,j]).filter(([y])=>y.kind===k);return xs.length?`<optgroup label="${n}">${xs.map(([y,j])=>`<option value="${j}"${j===i?' selected':''}>${esc(y.title)}</option>`).join('')}</optgroup>`:''}).join('');
- const row=r=>`<div class="prow">${formBtn(r[0],{T:x.title,p:'',lbl:r[1],g:r[2],kind:'part',nx:r[3]||''})}<div class="pm"><b>${bidi(esc(r[2]))}</b><span>${bidi(esc(r[1]))}</span>${r[3]?`<span class="pnx"><i>followed by</i> ${rich(r[3])}</span>`:''}</div></div>`;
- const gs=pGroups(x),groups=gs.map(g=>`<section class="pgrp">${g.h?`<h4 class="psub">${bidi(esc(g.h))}</h4>`:''}<div class="plist">${g.rows.map(row).join('')}</div></section>`).join('');
- const tips=x.tip?[].concat(x.tip):[];
+ const x=ps[i],prev=ps[i-1],next=ps[i+1],want=st.prow?bare(st.prow):'';
+ const gs=pGroups(x),n=gs.reduce((a,g)=>a+g.rows.length,0),fold=n>24&&gs.length>2;
+ const hasHit=g=>want&&g.rows.some(r=>bare(r[0])===want);
+ let marked=false;const row=r=>{const h=!marked&&want&&bare(r[0])===want;if(h)marked=true;return pRow(r,h)};
+ const anyHit=gs.some(hasHit);
+ const groups=gs.map((g,k)=>fold?`<details class="pd"${(anyHit?hasHit(g):k===0)?' open':''}><summary><span>${bidi(esc(g.h||'Forms'))}</span><small>${g.rows.length}</small></summary><div class="plist">${g.rows.map(row).join('')}</div></details>`
+  :`<section class="pgrp">${g.h?`<h4>${bidi(esc(g.h))}</h4>`:''}<div class="plist">${g.rows.map(row).join('')}</div></section>`).join('');
+ const para=(h,v)=>{if(!v)return'';const a=[].concat(v);return `<h3>${h}</h3>${a.length>1?`<ul>${a.map(t=>`<li>${rich(t)}</li>`).join('')}</ul>`:`<p>${rich(a[0])}</p>`}`};
  const gram=(x.gram||[]).filter(k=>G[k]);
- return `<div class="ptop"><button class="back" data-psec="-1">← All topics</button><select id="selPsec" aria-label="Jump to a topic">${opts}</select></div>
- <p class="pkind">${esc(K[1].replace(/s$/,''))} · ${esc(K[2])}</p>
- <div class="phead"><h2>${bidi(esc(x.title))}</h2><span class="psym he">${fmt(x.sym)}</span></div>
- <p class="psum">${bidi(esc(x.sum))}</p>
- ${gram.length?`<div class="pterms"><span>Grammar terms</span>${gram.map(k=>`<button class="term chip" data-term="${k}">${esc(G[k].t)}</button>`).join('')}</div>`:''}
- <div class="pinfo"><section><h3>What it is</h3><p>${rich(x.what)}</p></section>${x.spot?`<section class="pspot"><h3>How to spot it</h3><p>${rich(x.spot)}</p></section>`:''}${x.next?(nx=>`<section class="pnext"><h3>What comes after it</h3>${nx.length>1?`<ul>${nx.map(t=>`<li>${rich(t)}</li>`).join('')}</ul>`:`<p>${rich(nx[0])}</p>`}</section>`)([].concat(x.next)):''}${tips.length?`<section class="ptip"><h3>Good to know</h3>${tips.length>1?`<ul>${tips.map(t=>`<li>${rich(t)}</li>`).join('')}</ul>`:`<p>${rich(tips[0])}</p>`}</section>`:''}</div>
+ const nav=(y,j,l)=>y?`<button class="pgo" data-psec="${j}"><span class="pgt"><small>${l}</small><b>${rich(y.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>`:'';
+ return `<button class="btn pback" data-psec="-1"><span aria-hidden="true">←</span> All prefixes and particles</button>
+ <p class="pkind">${esc(catName(x.cat))}</p>
+ <div class="phead"><h2>${rich(x.title)}</h2><span class="psym he">${fmt(x.sym)}</span></div>
+ <p class="psum">${rich(x.sum)}</p>
+ <div class="ptext">${para('What it is',x.what)}${para('How to spot it',x.spot)}${para('What comes after it',x.next)}${para('Good to know',x.tip)}</div>
  ${x.ex?`<figure class="pex"><figcaption class="pexh">In a real sentence</figcaption><blockquote class="he" lang="he">${hlEx(x.ex[0])}</blockquote><p class="pext">${bidi(esc(x.ex[1]))} <cite>${bidi(esc(x.ex[2]))}</cite></p></figure>`:''}
- <h3 class="sech">All the forms <small>tap a form to see how it is built</small></h3><div class="pgrps">${groups}</div>
- <div class="pnav">${prev?`<button class="btn" data-psec="${i-1}">← ${bidi(esc(prev.title))}</button>`:'<span></span>'}${next?`<button class="btn" data-psec="${i+1}">${bidi(esc(next.title))} →</button>`:''}</div>`}
+ <h3 class="sech">${n} forms</h3><p class="plegend"><span class="pre">Red</span> letters are added at the front, <span class="suf">blue</span> at the end.${'speechSynthesis' in window?' ▶ reads the word aloud.':''}</p>
+ <div class="pgrps">${groups}</div>
+ ${gram.length?`<h3 class="sech">Grammar words used here</h3>${gram.map(k=>`<details class="pd"><summary><span>${bidi(esc(G[k].t))}</span></summary><p class="pdef">${bidi(esc(G[k].b))} ${bidi(esc(G[k].d))}</p></details>`).join('')}`:''}
+ <div class="pnav">${nav(prev,i-1,'Previous topic')}${nav(next,i+1,'Next topic')}</div>`}
 
 /* ---------- root dictionary ---------- */
 const clsName=(lang,e)=>{const w=e.like&&paradigm(lang,e.like);return w?w.name:'regular'};
@@ -924,7 +960,7 @@ function showTerm(k,only){const t=G[k];if(!t)return;
 /* ---------- main render ---------- */
 /* going back after a link jumps to another part of the site: the page you came from is remembered
    and a “Back to …” button returns to it (same tab, same choices, same scroll position) */
-const NAVK=['lang','view','fv','openDeck','vr','vf','dtab','rbin','weak','wbin','wsub','wex','bin','vsub','exr','psec','q','vq','rf','deckq','quiz','root'];
+const NAVK=['lang','view','fv','openDeck','vr','vf','dtab','rbin','weak','wbin','wsub','wex','bin','vsub','exr','psec','pq','pkey','q','vq','rf','deckq','quiz','root'];
 const BACK=[];let PEND=null;
 const navSnap=()=>{const o={};for(const k of NAVK)if(st[k]!==undefined)o[k]=JSON.parse(JSON.stringify(st[k]));return o};
 const navKey=()=>JSON.stringify([st.lang,st.lang in L?st.view:'',st.lang==='cards'?st.fv:'',st.lang==='cards'?st.openDeck:'',st.lang==='verbs'?st.vr:'',st.dtab]);
@@ -1011,7 +1047,9 @@ document.addEventListener('click',e=>{const dp=$('#disp'),ac=$('#acct');if(dp.op
  if(d.i!==undefined){document.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');showForm(REG[+d.i]);return}
  if(d.term){showTerm(d.term,d.only);return}
  if(d.sub){const[k,v]=d.sub.split(':');st[k]=v;render();return}
- if(d.psec!==undefined){resetPanel();st.psec[st.lang]=+d.psec;render();scrollTo(0,0);return}
+ if(d.pkey!==undefined){st.pkey=st.pkey||{};st.pkey[st.lang]=st.pkey[st.lang]===d.pkey?'':d.pkey;const y=scrollY;render();scrollTo(0,y);const k=$(`#main [data-pkey="${CSS.escape(d.pkey)}"]`);if(k)k.focus({preventScroll:true});return}
+ if(d.psec!==undefined){resetPanel();const from=st.psec[st.lang],to=+d.psec;if(from==null||from<0)st.pscroll=scrollY;st.psec[st.lang]=to;st.prow=d.prow||'';render();const h=$('#main .pr.hit');
+  if(to<0)scrollTo(0,st.pscroll||0);else if(h)h.scrollIntoView({block:'center'});else scrollTo(0,0);return}
  if(d.peel!==undefined){st.peel=+d.peel;render();return}
  if(d.vr!==undefined){resetPanel();st.vr=d.vr||null;st.vf=null;st.rbin=null;render();scrollTo(0,0);return}
  if(d.vf){resetPanel();st.vf=d.vf;render();return}
@@ -1041,6 +1079,7 @@ document.addEventListener('input',e=>{
  if(e.target.id==='rootIn'){const v=e.target.value;if(parseRoot(v).length===3){st.root[st.lang+(st.bin[st.lang]||0)]=v;const pos=e.target.selectionStart;render();const i=$('#rootIn');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}}
  if(e.target.id==='vq'){st.vq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#vq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}}
  if(e.target.id==='fcin'&&cur){cur.typed=e.target.value}
+ if(e.target.id==='pq'){st.pq=st.pq||{};const q=st.pq[st.lang]=e.target.value;$('#pres').innerHTML=q?pFind(L[st.lang],q):'';$('#pbrowse').hidden=!!q;return}
  if(e.target.id==='deckq'){st.deckq=e.target.value;const v=nq(st.deckq);document.querySelectorAll('#mydecks .dtile[data-q]').forEach(t=>{t.hidden=!!v&&!t.dataset.q.includes(v)})}
  if(e.target.id==='q'){st.q=e.target.value;const pos=e.target.selectionStart;render();const i=$('#q');i.focus();try{i.setSelectionRange(pos,pos)}catch(err){}}
  if(e.target.id==='tType'){srs.set.typing=e.target.checked;saveSet();render();focusAns()}
@@ -1058,7 +1097,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('.mbox').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 document.addEventListener('submit',e=>{if(e.target.id==='aform'){e.preventDefault();accSubmit()}if(e.target.id==='oldform'){e.preventDefault();oldSubmit()}});
 document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
- if(tg.id==='selPsec'){resetPanel();st.psec[st.lang]=+tg.value;render();scrollTo(0,0);return}
+ 
  if(tg.id==='selWkRoot'){const lk=st.lang;(st.wex||(st.wex={}))[lk+(st.weak[lk]||0)+'|'+((st.wbin||{})[lk]||0)]=tg.value;resetPanel();render();return}
  if(tg.id==='selExRoot'){st.exr[st.lang+(st.bin[st.lang]||0)]=tg.value;resetPanel();render();return}
  if(tg.dataset.addroot!==undefined&&tg.value){deckSet(tg.dataset.addroot,[tg.value],true);toast('Root added');render();return}

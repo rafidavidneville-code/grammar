@@ -97,4 +97,10 @@ Forms are standard paradigm forms as printed in reference grammars; not every fo
 
 ## Prefixes & particles
 
-Each form of Hebrew has a **Prefixes & particles** tab (data in `src/d_parts.js`). It opens on a map of topics grouped into prefixes, endings and small words, with a “Taking a word apart” example that peels a word into its pieces. Each topic page names its English grammar terms (linked to the grammar dictionary), explains in plain English what the piece is and how to spot it, shows a real sentence with the piece highlighted, and lists every form in separate groups, each with its English grammar label and translation (tap a form for its breakdown). In the topic text, `{key|label}` links a word to the grammar dictionary. Particles are reference material and cannot be added to flashcard decks; particle cards from older versions are dropped from decks.
+Each form of Hebrew has a **Prefixes & particles** tab (data in `src/d_parts.js` and `src/d_parts2.js`). It has three ways in:
+
+- **Search** by Hebrew letters (vowels ignored) or by English; matching words are grouped under their topic.
+- **Letter keys**: pick the letter at the front of a word, or its ending, to see every job it can do, each with an example that opens the right topic with that row highlighted.
+- **Topic list**, grouped into front letters, endings, verb letters, prepositions, pronouns, questions and “no”, joining words, time/place/manner, duties and amounts, and (Talmudic) Gemara argument words.
+
+A topic page explains the piece in plain English, shows a real sentence where there is one, and lists every form with its meaning visible (▶ reads it aloud). Long pronoun tables fold into one section per preposition. Grammar words used on the page are defined at the bottom. In the data, `{key|label}` names a grammar-dictionary term. Particles are reference material and cannot be added to flashcard decks.
