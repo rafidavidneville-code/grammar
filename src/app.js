@@ -614,29 +614,66 @@ const normEn=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[
 function checkTyped(typed,answer){if(!typed||!typed.trim())return null;if(isHeb(answer)&&isHeb(typed))return unify(typed)===unify(answer);
  const t=normEn(typed);return !!t&&String(answer).split(/[;,/]|\bor\b/).some(v=>normEn(v)===t)}
 const verbPrompt=c=>c.e.m[c.bk]?gloss(engl(c.e.m[c.bk]),c.T.kind,c.p)||c.e.m[c.bk]:'';
-function face(c){
+/* ---------- hints on the cards ----------
+   What a card says beside the English. srs.set.hide lists the ones that are turned off: those stay off the front of every
+   card and come with the answer; “Show hints” brings them up for one card (cur.hint). 'keys' is the line about the keyboard. */
+const HINTS=[['lang','Form of Hebrew'],['root','Root'],['bin','Pattern'],['tense','Tense'],['pers','Person'],['pron','Pronoun'],['keys','Keyboard keys']];
+const hidden=()=>{const a=srs.set.hide;return Array.isArray(a)?HINTS.map(h=>h[0]).filter(k=>a.includes(k)):[]};
+const hintsOn=()=>{const h=hidden();return HINTS.filter(([k])=>k!=='keys'&&!h.includes(k)).length};
+/* other verb forms that the English fits just as well, as far as the hints left on the card tell: “you will write” to a man or
+   to a woman. wide: in other roots, patterns and forms of Hebrew too, where the card doesn't name them (for a typed answer) */
+function twins(c,hid,wide){const en=c.kind==='v'&&verbPrompt(c),out=[];if(!en||!hid.length)return out;
+ const off=k=>hid.includes(k),v0=engl(c.e.m[c.bk]).v,pr=L[c.lk].pron[c.p]||'',seen=new Set([NFC(c.s)]);
+ const lks=wide&&off('lang')?[...new Set([c.lk,...(srs.set.root||srs.set.deck===CURD?ORDER:deckLks(curSrc()))])]:[c.lk];
+ for(const lk of lks){const lang=L[lk];if(!lang)continue;
+  for(const e of new Set([...(lk===c.lk?[c.e]:[]),...(wide?RT[lk]||[]:[])])){if(e!==c.e&&e.r!==c.e.r&&!off('root'))continue;
+   for(const bk of Object.keys(e.m)){if(!(e===c.e&&bk===c.bk)){if(!wide||(!off('bin')&&FAM[bk]!==FAM[c.bk]))continue;const g=engl(e.m[bk]);if(!g||g.v!==v0)continue}
+    const f=rootForms(lang,e,bk);if(!f||f.pp)continue;
+    for(const T of lang.tenses){if(!f[T.k]||!lang.persons[T.k]||(!off('tense')&&(lk===c.lk?T.k!==c.T.k:TCAT[T.k]!==TCAT[c.T.k])))continue;const fs=f[T.k].split(' ');
+     lang.persons[T.k].split(' ').forEach((p,i)=>{const s=fs[i];if(!s||s==='-'||(!off('pers')&&p!==c.p)||(!off('pron')&&(lang.pron[p]||'')!==pr))return;
+      const x=verbCard(lk,e,bk,T,p,s);if(seen.has(NFC(s))||verbPrompt(x)!==en)return;seen.add(NFC(s));out.push(x)})}}}}
+ return out}
+/* how another form differs from the card's own: “second person masculine singular” */
+const differs=(x,c)=>[x.lk!==c.lk&&esc(L[x.lk].name),x.e.r!==c.e.r&&`root <span class="he">${esc(x.e.r)}</span>`,x.bk!==c.bk&&`<span class="he">${esc(L[x.lk].binyanim.find(b=>b.gt===x.bk).heb)}</span>`,(x.lk!==c.lk||x.T.k!==c.T.k)&&esc(x.T.n),x.p!==c.p&&esc(PLONG[x.p]||x.p)].filter(Boolean).join(' · ');
+const heForm=s=>`<span class="he">${esc(st.nik?plain(s):strip(plain(s)))}</span>`;
+const hintSwitch=([k,n],on)=>`<label class="tgl${k==='keys'?' hkeys':''}"><input type="checkbox" role="switch" data-hint="${k}"${on?' checked':''}><span class="track" aria-hidden="true"></span><span>${esc(n)}</span></label>`;
+/* the button and what it opens, on the study and multiple-choice pages */
+const hintsBtn=()=>{const n=hintsOn();return `<button class="btn hintb" id="hintBtn" aria-expanded="${!!st.hintOpen}" aria-controls="hintbox">Hints: <b>${n===6?'on':n?'some':'off'}</b> <span aria-hidden="true">${st.hintOpen?'▴':'▾'}</span></button>`};
+const hintsBox=()=>{if(!st.hintOpen)return'';const h=hidden();
+ return `<div class="hintbox" id="hintbox" role="group" aria-label="Hints on the cards"><div class="hbh"><b>Hints on the cards</b><button class="btn" id="hintAll">${hintsOn()?'Hide all':'Show all'}</button></div>
+ <div class="hbg">${HINTS.map(x=>hintSwitch(x,!h.includes(x[0]))).join('')}</div>
+ <p class="use">A hint you turn off stays off the card until you see the answer. If you get stuck, “Show hints” on the card brings them up for that card.</p></div>`};
+function showHints(){const quiz=st.fv==='quiz',y=scrollY;if(quiz)st.quiz.hint=true;else{const i=$('#fcin');if(i)cur.typed=i.value;cur.hint=true}render();scrollTo(0,y);
+ const b=quiz?$('[data-qpick="0"]'):srs.set.typing?null:$('#fcshow');if(b)b.focus({preventScroll:true});else focusAns()}
+function setHints(list){srs.set.hide=HINTS.map(h=>h[0]).filter(k=>list.includes(k));if(cur){cur.hint=false;const i=$('#fcin');if(i)cur.typed=i.value}
+ const z=st.quiz;if(z&&z.qs){z.hint=false;const l=cardsFor({deck:z.deck});z.qs=z.qs.map((o,i)=>i<z.i||(i===z.i&&z.pick!=null)?o:quizQ(o.c,l)||o)}
+ saveSet();const y=scrollY;render();scrollTo(0,y)}
+/* what a card says besides its question; hid: the hints to leave out */
+function face(c,hid){const on=k=>!hid||!hid.includes(k),join=a=>a.filter(Boolean).join(' · '),bare=hid&&HINTS.every(([k])=>k==='keys'||hid.includes(k));
  if(c.kind==='v'){const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk);
   const vp=verbPrompt(c);
-  return{meta:`<span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)} · root <span class="he">${esc(c.e.r)}</span>${vp?'':' (model root)'} · <span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}`,
-   q:`How do you say <b>“${esc(vp||c.e.r)}”</b>?`,en:vp?`“${esc(vp)}”`:'',sub:`${esc(c.T.n)} · ${esc(PLONG[c.p]||c.p)}${lang.pron[c.p]?` · <span class="he">${esc(lang.pron[c.p])}</span>`:''}`,he:true,answer:plain(c.s),export:[`${vp||c.e.r+' in '+b.heb} (${lang.name}; ${c.T.n}; ${PLONG[c.p]||c.p})`,plain(c.s)]}}
- if(c.kind==='w'){const it=c.it;return{meta:`<span class="ldot" data-l="${it.lk}"></span>${esc(L[it.lk].name)} · word${it.r?` from <span class="he">${esc(it.r)}</span>`:''}`,
+  return{meta:join([on('lang')&&`<span class="ldot" data-l="${c.lk}"></span>${esc(lang.name)}`,(on('root')||!vp)&&`root <span class="he">${esc(c.e.r)}</span>${vp?'':' (model root)'}`,on('bin')&&`<span class="he">${esc(b.heb)}</span> ${codeBadge(b.code)}`]),
+   q:`How do you say <b>“${esc(vp||c.e.r)}”</b>?`,en:vp?`“${esc(vp)}”`:'',sub:join([on('tense')&&esc(c.T.n),on('pers')&&esc(PLONG[c.p]||c.p),on('pron')&&lang.pron[c.p]&&`<span class="he">${esc(lang.pron[c.p])}</span>`]),he:true,answer:plain(c.s),export:[`${vp||c.e.r+' in '+b.heb} (${lang.name}; ${c.T.n}; ${PLONG[c.p]||c.p})`,plain(c.s)]}}
+ if(c.kind==='w'){const it=c.it,wl=on('lang'),wr=it.r&&on('root');return{meta:wl||wr?join([wl&&`<span class="ldot" data-l="${it.lk}"></span>${esc(L[it.lk].name)}`,`${wl?'word':'Word'}${wr?` from <span class="he">${esc(it.r)}</span>`:''}`]):'',
   q:`How do you say <b>“${bidi(esc(it.en))}”</b>?`,he:true,answer:plain(it.he),say:plain(it.he),ans:`<p class="fcen he fche">${esc(st.nik?it.he:strip(it.he))}</p>`,en:`“${bidi(esc(it.en))}”`,
   extra:it.r?`<button class="btn" data-openroot="${esc(it.r)}">The root <span class="he">${esc(it.r)}</span> in the dictionary →</button>`:'',export:[it.en,it.he]}}
- if(c.kind==='g'){const t=G[c.it.k];return{meta:'Grammar term',q:`What is <b>“${bidi(esc(t.t))}”</b> in Hebrew?`,he:true,answer:plain(t.h),say:plain(t.h),
+ if(c.kind==='g'){const t=G[c.it.k];return{meta:bare?'':'Grammar term',q:`What is <b>“${bidi(esc(t.t))}”</b> in Hebrew?`,he:true,answer:plain(t.h),say:plain(t.h),
   ans:`<p class="fcen he fche">${esc(t.h)}</p>`,en:`<b>${bidi(esc(t.t))}</b> — ${bidi(esc(t.b))}`,extra:`<button class="btn" data-term="${esc(c.it.k)}">Full explanation</button>`,export:[t.t+' — '+t.b,t.h]}}
  const it=c.it,sw=isHeb(it.f)&&!isHeb(it.b),fr=sw?it.b:it.f,bk=sw?it.f:it.b,hb=isHeb(bk),br=x=>bidi(esc(x)).replace(/\n/g,'<br>');
- return{meta:'My card',q:`<span class="cfront${isHeb(fr)?' he':''}">${br(fr)}</span>`,he:hb,answer:bk,
+ return{meta:bare?'':'My card',q:`<span class="cfront${isHeb(fr)?' he':''}">${br(fr)}</span>`,he:hb,answer:bk,
   ans:`<p class="fcen${hb?' he fche':''}">${br(bk)}</p>`,en:isHeb(fr)?'':br(fr),say:hb?bk:'',export:[fr,bk]}}
-function cardHTML(){const{c,shown}=cur,f=face(c),ty=srs.set.typing;
- const front=`<div class="fcmeta">${f.meta}</div><p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}`;
- if(!shown)return `<div class="fc">${front}${ty?`<input id="fcin" class="fcin" ${f.he?'dir="rtl" lang="he"':'dir="ltr" lang="en"'} placeholder="Type your answer" value="${esc(cur.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">`:''}<div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button></div><p class="kbd">${ty?'Enter shows the answer':'Space or Enter shows the answer'} · 1 2 3 4 rate it</p></div>`;
- const ok=ty?checkTyped(cur.typed,f.answer):null,s0=srs.cards[c.id];
+const frontHTML=f=>`${f.meta?`<div class="fcmeta">${f.meta}</div>`:''}<p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}`;
+function cardHTML(){const{c,shown}=cur,ty=srs.set.typing,hid=cur.hint?[]:hidden(),f=face(c,hid),full=face(c),lost=c.kind!=='g'&&c.kind!=='c'&&(f.meta!==full.meta||f.sub!==full.sub),keys=!hidden().includes('keys');
+ const front=frontHTML(f);
+ if(!shown)return `<div class="fc">${front}${ty?`<input id="fcin" class="fcin" ${f.he?'dir="rtl" lang="he"':'dir="ltr" lang="en"'} placeholder="Type your answer" value="${esc(cur.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">`:''}<div class="fcbtns"><button class="btn pri" id="fcshow">Show answer</button>${lost?'<button class="btn" id="fchint">Show hints</button>':''}</div>${keys?`<p class="kbd">${ty?'Enter shows the answer':`Space or Enter shows the answer${lost?' · H shows the hints':''}`} · 1 2 3 4 rate it</p>`:''}</div>`;
+ const ok=ty?checkTyped(cur.typed,f.answer):null,s0=srs.cards[c.id],also=lost?twins(c,hid):[],typed=ok===false&&lost&&isHeb(cur.typed)?twins(c,hid,true).find(x=>unify(x.s)===unify(cur.typed)):null;
  const rates=[[1,'Again'],[2,'Hard'],[3,'Good'],[4,'Easy']].map(([r,n])=>`<button class="rate r${r}" data-rate="${r}"><b>${n}</b><small>${ivlTxt(sched(s0,r).due-Date.now())}</small></button>`).join('');
- const chk=ok===null?'':`<p class="chk ${ok?'ok':'no'}">${ok?(f.he?'✓ Your letters match':'✓ That matches'):'✗ You typed'} <span${isHeb(cur.typed)?' class="he"':''}>${esc(cur.typed)}</span></p>`;
- const below=f.en?`<p class="fcbelow">${f.en}</p>`:'';
+ const chk=ok===null?'':typed?`<p class="chk ok">✓ That’s right too: <span class="he">${esc(cur.typed)}</span> is the ${differs(typed,c)}</p>`:`<p class="chk ${ok?'ok':'no'}">${ok?(f.he?'✓ Your letters match':'✓ That matches'):'✗ You typed'} <span${isHeb(cur.typed)?' class="he"':''}>${esc(cur.typed)}</span></p>`;
+ const below=f.en?`<p class="fcbelow">${f.en}${lost?` <small class="fcm">${full.meta}</small>`:''}</p>`:'';
+ const more=also.filter(x=>!typed||x.id!==typed.id);
  if(c.kind!=='v')return `<div class="fc">${front}<div class="fcans">${f.ans}${below}${f.say&&'speechSynthesis' in window?`<button class="btn" data-say="${esc(f.say)}">▶ Hear it</button>`:''}${chk}</div><div class="rates">${rates}</div>${f.extra?`<div class="fcx">${f.extra}</div>`:''}</div>`;
  const lang=L[c.lk],b=lang.binyanim.find(x=>x.gt===c.bk),g=engl(c.e.m[c.bk]);
- return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${f.en?`<p class="fcbelow">${f.en} <small>${f.sub}</small></p>`:''}${chk}</div>
+ return `<div class="fc">${front}<div class="fcans"><button class="f big${st.aff?' aff':''}" data-say-form="${esc(plain(c.s))}">${fmt(c.s)}</button>${f.en?`<p class="fcbelow">${f.en} <small>${full.sub}</small>${f.meta!==full.meta?`<small class="fcm">${full.meta}</small>`:''}</p>`:''}${chk}${more.length?`<div class="fcalso"><b>Also right for this English</b>${more.slice(0,6).map(x=>`<span>${heForm(x.s)} <small>${differs(x,c)}</small></span>`).join('')}</div>`:''}</div>
  <div class="rates">${rates}</div></div>
  <h3 class="sech">The whole table — <span class="he">${esc(c.e.r)}</span> in <span class="he">${esc(b.heb)}</span></h3>
  ${tenseCards(lang,rootForms(lang,c.e,c.bk),{bin:b.heb+(b.code?' · '+b.code:''),pas:/passive/i.test(b.name)},g,{hl:{k:c.T.k,p:c.p},cmp:cmpFor(lang,c.e,b)})}
@@ -648,6 +685,7 @@ function settingsHTML(){const S=srs.set;
  <fieldset><legend>Verb forms</legend>${Object.keys(TCN).map(t=>`<label><input type="checkbox" data-stk="${t}"${S.tk.includes(t)?' checked':''}> ${esc(TCN[t])}</label>`).join('')}</fieldset>
  <fieldset><legend>Scope</legend><label class="sel"><span>Patterns</span><select id="selScope"><option value="all"${S.scope==='all'?' selected':''}>All patterns</option><option value="simple"${S.scope==='simple'?' selected':''}>Simple pattern only</option></select></label>
   <label class="sel"><span>New cards a day</span><input type="number" id="newPer" min="0" max="500" value="${S.newPerDay}"></label></fieldset>
+ <fieldset class="hintset"><legend>Hints on the cards</legend>${HINTS.map(x=>`<label${x[0]==='keys'?' class="hkeys"':''}><input type="checkbox" data-hint="${x[0]}"${hidden().includes(x[0])?'':' checked'}> ${esc(x[1])}</label>`).join('')}</fieldset>
  <p class="count">${Object.keys(srs.cards).length} cards studied so far.</p><button class="btn" id="resetSrs">${st.resetAsk?'Tap again to erase all progress':'Reset progress'}</button></div></details>`}
 function deckTile(src,name,sub,dk,q){const l=cardsFor(src),r=readyN(queue(l)),tg=dk&&targetDeck()===dk,f=lfOf(src),au=src.deck&&autoInfo(src.deck),para=!!au,bf=bfOf(src);
  return `<div class="dtile${tg?' tgt':''}"${q?` data-q="${esc(q)}"${st.deckq&&!q.includes(nq(st.deckq))?' hidden':''}`:''}><div class="dtn"><b>${name}</b>${tg?'<span class="tgtb" title="Cards you add from the dictionary go here">＋ adding here</span>':''}</div>
@@ -718,30 +756,32 @@ function vStudy(){const all=allCards();if(!cur||!all.some(x=>x.id===cur.c.id))pi
   body=`<div class="fc done"><h3>${all.length?'All done for now':'Nothing to study yet'}</h3><p>${all.length?(next<Infinity?'The next card is due in '+ivlTxt(next-now)+'. ':'')+(q.freshAll?'You can take more new cards today.':''):dk&&!entryCount(dk)?`“${esc(dk.name)}” is empty. Add cards from the dictionary or create your own.`:'No cards match: check the filters above and the verb forms in Study settings.'}</p>
   <div class="dtb">${all.length&&q.freshAll?'<button class="btn" data-more="1">Add 10 more new cards today</button>':''}${(dk||para)&&all.length>=4?`<button class="btn" data-quiz="${esc(dk?dk.id:S.deck)}">Multiple choice</button>`:''}${dk?`<button class="btn" data-fv="deck" data-deck="${esc(dk.id)}">Back to the deck</button>`:para?`<button class="btn" data-fv="${au.fv}" data-deck="${esc(S.deck)}">${S.deck===CURD?'All decks':'Back to the deck'}</button>`:'<button class="btn" data-fv="home">All decks</button>'}</div></div>`}
  return `<button class="back" data-fv="${dk?'deck':para?au.fv:'home'}"${dk||para?` data-deck="${esc(S.deck)}"`:''}>← ${dk?esc(dk.name):para&&S.deck!==CURD?esc(au.name):'All decks'}</button>
- <div class="fchead"><h2>Studying ${title}</h2><label class="tgl"><input type="checkbox" role="switch" id="tType"${S.typing?' checked':''}><span class="track" aria-hidden="true"></span><span>Type my answers</span></label></div>
+ <div class="fchead"><h2>Studying ${title}</h2><div class="fctools"><label class="tgl"><input type="checkbox" role="switch" id="tType"${S.typing?' checked':''}><span class="track" aria-hidden="true"></span><span>Type my answers</span></label>${hintsBtn()}</div></div>
+ ${hintsBox()}
  ${S.root||para?'':lfChips(lfKey(curSrc()))}${S.root?'':bfChips(curSrc())}
  <div class="counts"><span class="cn new">${q.fresh.length} new</span><span class="cn lrn">${q.learn.length} learning</span><span class="cn due">${q.due.length} due</span><span class="cn tot">${all.length} cards</span></div>
  ${body}`}
 /* multiple choice: practice only, doesn't change the schedule */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let WORDPOOL=null;const wordPoolHe=()=>WORDPOOL||(WORDPOOL=ORDER.flatMap(l=>(RT[l]||[]).flatMap(e=>(e.w||[]).map(x=>plain(x[0])))));
-function quizQ(c,l){const f=face(c);let pool=[],key;
+function quizQ(c,l){const f=face(c);let pool=[],key;const tw=twins(c,hidden());
  if(c.kind==='v'){const lang=L[c.lk],fm=rootForms(lang,c.e,c.bk);for(const k in fm)if(lang.persons[k]&&typeof fm[k]==='string')fm[k].split(' ').forEach(x=>{if(x&&x!=='-')pool.push(plain(x))});key=x=>NFC(x)}
  else if(c.kind==='w'){pool=l.filter(x=>x.kind==='w').map(x=>plain(x.it.he)).concat(shuffle(wordPoolHe().slice()).slice(0,30));key=unify}
  else if(c.kind==='g'){pool=Object.keys(G).map(k=>plain(G[k].h));key=unify}
  else{pool=l.filter(x=>x.kind==='c').map(x=>face(x).answer);key=x=>isHeb(x)?unify(x):normEn(x)}
- const seen=new Set([key(f.answer)]),ds=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);ds.push(x);if(ds.length===3)break}
+ const seen=new Set([key(f.answer),...tw.map(x=>key(plain(x.s)))]),ds=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);ds.push(x);if(ds.length===3)break}
  if(ds.length<3)return null;const opts=shuffle([f.answer,...ds]);return{c,opts,ans:opts.indexOf(f.answer),he:isHeb(f.answer)}}
 function buildQuiz(id){const l=cardsFor({deck:id}),q=queue(l),first=[...q.learn,...q.due],rest=shuffle(l.filter(c=>!first.includes(c))),qs=[];
  for(const c of [...first,...rest]){if(qs.length>=10)break;const o=quizQ(c,l);if(o)qs.push(o)}return{deck:id,qs:shuffle(qs),i:0,pick:null,score:0}}
 function vQuiz(){const z=st.quiz,au=autoInfo(z.deck),para=!!au,dk=para?null:deckById(z.deck);const back=`<button class="back" data-fv="${para?au.fv:'deck'}" data-deck="${esc(z.deck)}">← ${dk?esc(dk.name):z.deck===CURD?'All decks':para?esc(au.name):'Deck'}</button>`;
  if(!z.qs.length)return back+`<div class="fc done"><h3>Not enough cards for multiple choice</h3><p>Add a few more cards of the same kind — verb forms, words or your own cards — so there are wrong answers to choose from.</p></div>`;
  if(z.i>=z.qs.length)return back+`<div class="fc done"><h3>You got ${z.score} of ${z.qs.length}</h3><p>${z.score===z.qs.length?'Perfect!':z.score>=z.qs.length*.7?'Nicely done.':'Keep going — the spaced-repetition deck will bring the hard ones back.'}</p><div class="dtb"><button class="btn pri" data-quiz="${esc(z.deck)}">Another round</button><button class="btn" data-study="d:${esc(z.deck)}">${z.deck===CURD?'Study the decks':'Study the deck'}</button></div></div>`;
- const o=z.qs[z.i],f=face(o.c),picked=z.pick!=null;
+ const o=z.qs[z.i],f=face(o.c,z.hint?[]:hidden()),full=face(o.c),lost=o.c.kind!=='g'&&o.c.kind!=='c'&&(f.meta!==full.meta||f.sub!==full.sub),picked=z.pick!=null;
  return back+`<div class="fchead"><h2>Multiple choice</h2><span class="qprog">${z.i+1} / ${z.qs.length} · ${z.score} right</span></div><p class="use">Practice only: this doesn’t change when cards are due.</p>
- <div class="fc"><div class="fcmeta">${f.meta}</div><p class="fcq">${f.q}</p>${f.sub?`<p class="fcg">${f.sub}</p>`:''}
+ <div class="fctools qtools">${hintsBtn()}</div>${hintsBox()}
+ <div class="fc">${frontHTML(f)}
  <div class="qopts">${o.opts.map((x,j)=>`<button class="qopt${picked?(j===o.ans?' ok':j===z.pick?' no':''):''}" data-qpick="${j}"${picked?' disabled':''}><span class="qn">${j+1}</span><span class="${o.he?'he qhe':''}">${o.he?esc(x):bidi(esc(x))}</span></button>`).join('')}</div>
- ${picked?`<p class="chk ${z.pick===o.ans?'ok':'no'}">${z.pick===o.ans?'✓ Right':'✗ Not quite — the answer is highlighted'}</p><div class="fcbtns"><button class="btn pri" id="qNext">${z.i+1<z.qs.length?'Next':'See my score'}</button></div>`:'<p class="kbd">Press 1–4 to answer</p>'}</div>`}
+ ${picked?`<p class="chk ${z.pick===o.ans?'ok':'no'}">${z.pick===o.ans?'✓ Right':'✗ Not quite — the answer is highlighted'}</p>${lost?`<p class="fcbelow"><small>${full.sub}</small><small class="fcm">${full.meta}</small></p>`:''}<div class="fcbtns"><button class="btn pri" id="qNext">${z.i+1<z.qs.length?'Next':'See my score'}</button></div>`:`${lost?'<div class="fcbtns"><button class="btn" id="fchint">Show hints</button></div>':''}${hidden().includes('keys')?'':`<p class="kbd">Press 1–4 to answer${lost?' · H shows the hints':''}</p>`}`}</div>`}
 async function exportDeck(dk){const l=cardsFor({deck:dk.id}),rows=l.map(c=>face(c).export.map(x=>String(x).replace(/[\t\r\n]+/g,' ')).join('\t')),text=rows.join('\n')+'\n',base=dk.name.replace(/[\\/:*?"<>|]+/g,'').trim()||'deck',done=()=>toast(`Exported ${rows.length} cards — front⇥back, ready for Anki`);
  /* inside claude.ai the page can't download directly; the platform's save dialog takes tab-separated text as .txt */
  if(window.claude&&typeof window.claude.use==='function'){let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
@@ -1061,7 +1101,10 @@ function cardClick(t,d){const S=srs.set,val=id=>{const i=$('#'+id);return i?i.va
  if(d.study){if(d.study==='all'){S.deck='';S.root=''}else{S.deck=d.study.slice(2);S.root=''}saveSet();cur=null;go('study');focusAns();return true}
  if(d.quiz){st.quiz=buildQuiz(d.quiz);go('quiz');st.openDeck=d.quiz;return true}
  if(d.qpick!==undefined){const z=st.quiz;if(z&&z.pick==null&&z.qs[z.i]){z.pick=+d.qpick;if(z.pick===z.qs[z.i].ans)z.score++;render();const b=$('#qNext');if(b)b.focus({preventScroll:true})}return true}
- if(t.id==='qNext'){const z=st.quiz;if(z){z.i++;z.pick=null;render();const b=$('[data-qpick="0"]');if(b)b.focus({preventScroll:true})}return true}
+ if(t.id==='hintBtn'){st.hintOpen=!st.hintOpen;const i=$('#fcin');if(i&&cur)cur.typed=i.value;const y=scrollY;render();scrollTo(0,y);const b=$('#hintBtn');if(b)b.focus({preventScroll:true});return true}
+ if(t.id==='hintAll'){const on=hintsOn();setHints(on?HINTS.map(h=>h[0]):[]);const b=$('#hintAll');if(b)b.focus({preventScroll:true});return true}
+ if(t.id==='fchint'){showHints();return true}
+ if(t.id==='qNext'){const z=st.quiz;if(z){z.i++;z.pick=null;z.hint=false;render();const b=$('[data-qpick="0"]');if(b)b.focus({preventScroll:true})}return true}
  if(d.newcard||d.editcard){st.cardForm=d.newcard||d.deck;st.editCard=d.editcard||null;render();const f=$('#cfF');if(f){f.focus({preventScroll:true});f.scrollIntoView({block:'center'})}return true}
  if(t.id==='cfSave'){const dk=deckById(d.deck);if(!dk)return true;const f=val('cfF').trim(),b=val('cfB').trim();if(!f||!b){toast('Write something on both sides of the card');return true}
   if(st.editCard){const it=dk.items.find(i=>i.t==='c'&&i.id===st.editCard);if(it){it.f=f.slice(0,300);it.b=b.slice(0,600);touched()}st.editCard=null;st.cardForm=null;toast('Card saved');render();return true}
@@ -1140,6 +1183,7 @@ document.addEventListener('input',e=>{
  if(e.target.id==='tAff'){st.aff=e.target.checked;save();render()}
  if(e.target.id==='tGl'){st.gl=e.target.checked;save();render()}});
 document.addEventListener('keydown',e=>{
+ if((e.code==='KeyH'||/^h$/i.test(e.key))&&st.lang==='cards'&&$('#fchint')&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();showHints();return}
  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){e.preventDefault();const b=document.getElementById(e.target.dataset.enter);if(b)b.click();return}
  if(st.lang==='cards'&&st.fv==='quiz'&&st.quiz&&$('#modal').hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){const z=st.quiz;
   if(/^[1-4]$/.test(e.key)&&z.pick==null){const b=document.querySelector(`[data-qpick="${+e.key-1}"]`);if(b){e.preventDefault();b.click()}return}
@@ -1158,6 +1202,7 @@ document.addEventListener('change',e=>{const tg=e.target,S=srs.set;
  if(tg.id==='selVt'){st.vty=tg.value;render();return}
  if(tg.dataset.sf){S.forms=ORDER.filter(l=>l===tg.dataset.sf?tg.checked:S.forms.includes(l));saveSet();cur=null;render();return}
  if(tg.dataset.stk){const k=tg.dataset.stk;S.tk=tg.checked?[...new Set([...S.tk,k])]:S.tk.filter(x=>x!==k);saveSet();cur=null;render();return}
+ if(tg.dataset.hint){const k=tg.dataset.hint,box=tg.closest('.hintbox')?'.hintbox ':'.hintset ';setHints(tg.checked?hidden().filter(x=>x!==k):[...hidden(),k]);const i=document.querySelector(`${box}[data-hint="${k}"]`);if(i)i.focus({preventScroll:true});return}
  if(tg.id==='selScope'){S.scope=tg.value;saveSet();cur=null;render();return}
  if(tg.id==='newPer'){S.newPerDay=Math.max(0,Math.min(500,+tg.value||0));saveSet();cur=null;render();return}
 if(e.target.id==='selTl'){st.tl=e.target.value;render()}if(e.target.id==='selTc'){st.tc=e.target.value;render()}});
